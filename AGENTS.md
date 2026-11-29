@@ -1,63 +1,46 @@
-# AGENTS.md — LaunchDeck launcher suite
+# LaunchDeck
 
-> Python dashboard UI (stdlib only) + optional Go helper, driven by
-> `works.json`, living in `D:\launchdeck` (git: `Thiraded/launchdeck@main`).
-> This file is the INDEX: what the project is, where things are, the one
-> rule that never bends, and links into `Docs/`. Knowledge lives in
-> `Docs/` — keep it there, keep this file small.
+> Last Updated: 2026-11-29
 
-## What this is
+## Orientation & Documentation
+- Read `AGENTS.md` and the assigned GitHub Issue first. Consult [Docs/README.md](Docs/README.md) as a topic router only when the path is unknown; read only the specific doc needed.
+- Treat `Docs/history/` and `Docs/history.md` as historical evidence, not active instructions.
+- Write all engineering and AI-consumed documentation in **English**, include `> Last Updated: YYYY-MM-DD` at the top, keep it concise and accurate to live code, and update affected docs in the same task whenever architecture, ownership, UI boundaries, APIs, or commands change.
 
-Single-screen launcher that starts/stops dev servers and apps. Each
-work runs DETACHED (no console; output to `launchdeck_logs/`, live color tail
-in the dashboard viewer). The `launchdeck` command opens the tray dashboard
-through `launchdeck.bat`; the terminal interface has been retired. Details:
-`Docs/architecture.md`.
+## Work Register & Task Lifecycle
+- GitHub Issues (`node scripts/task.mjs`) is the sole work register (`docs/tasks/` is retired).
+- Before editing, run `git status --short` and `node scripts/task.mjs list`; respect other owners' `files_areas` and leave unrequested backlog items untouched.
+- Read [Docs/WORKFLOW.md](Docs/WORKFLOW.md) once for new work. Every new ticket must be authored from creation as an execution-ready English handoff spec (`node scripts/task.mjs create --body-file ...`) with exact `file:line` context, ordered implementation steps (files & symbols), pitfalls & re-plan triggers, acceptance criteria, and verification plan. When the user reviews completed work and requests follow-up edits, continue inside the existing Task ID (reopen if closed; create no duplicate tasks) and close as `DONE` only after user acceptance is confirmed.
 
-## Layout
+## Research & Skills
+- Locate symbols with `rg` and read only needed line ranges; load skills on demand.
+- Edit project skills only under `.agents/skills/`, then run `node scripts/sync-skills.mjs` (`.claude/skills/` is an auto-generated mirror).
 
-| Path | Role |
-|------|------|
-| `works.json` | Manifest: `groups[]` + `works[]` (id/label/bat/match/detect). |
-| `launchdeck_core.py` → `deck/core/` | Shared logic: manifest, detection, run/kill, registry, model. NO UI. `launchdeck_core` is the facade (map: `Docs/architecture.md`); `deck/core/jobs.py` = Job Object launch/stop (`Docs/kill-safety.md`). |
-| `launchdeck_dashboard.py` (`launchdeck.bat`) | The UI entry point (funnels through core). Dashboard code is in `deck/ui/` (map: `Docs/architecture.md`). |
-| `assets/icons/*.svg` | UI icons, rendered by `deck/ui/icons.py` (stdlib). |
-| `launchdeck_tray.py` | Tray primitives (ctypes only). Reference; see `Docs/tray.md`. |
-| `launchdeck-gen-<id>.bat` (in `launchdeck_logs/`, generated) | Per-work runners, materialized from manifest steps (see `Docs/bat-template.md`). |
-| `hermess.bat` | Hermes launcher (moved in here; shimmed from `launchdeck-bin`). |
-| `launchdeck-helper/` + `launchdeck-helper.exe` | Optional Go scan/kill helper (see `Docs/launchdeck-helper.md`). |
-| `registry.json` | Runtime: launches (root PID + runner). |
-| `launchdeck.settings.txt` | Legacy console selection preset; retained as local state. |
-| `test_launchdeck_core.py`, `test_tray_foundation.py`, `test_kill_safety.py`, `test_ui_smoke.py`, `test_jobs.py` | Tests (policy in `Docs/verification.md`). `test_launchdeck_core.py` and opt-in `test_jobs.py` spawn processes. |
-| `Docs/` | ALL knowledge (below). `spec-*.md` history stays at root. |
+## Verification & Safety
+- Follow [Docs/verification.md](Docs/verification.md): run fresh surface checks (`dotnet test` for v2; guarded unit suite for legacy Python), report actual post-edit results and untested caveats honestly, and never reuse stale check outputs.
+- Build for release, commit, or deploy only on explicit user request.
+- Keep secrets, API keys, and private infrastructure IPs out of documentation and source files.
 
-Outside the repo: Desktop and Startup each have `launchdeck.lnk`;
-`%LOCALAPPDATA%\launchdeck-bin` holds the `launchdeck` and `hermess` commands.
+## Multi-Agent Teams
+- One owner handles ordinary tasks; spawn extra agents only when the user explicitly requests a team workflow.
 
-## Docs (read these before touching the area)
+## Project Guardrails
 
-- `Docs/requirements.md` — standing constraints. Do not regress.
-- `Docs/architecture.md` — tokens, detection, launch, kill-overview, model, keys.
-- `Docs/bat-template.md` — the one true launcher shape + titles.
-- `Docs/kill-safety.md` — DOWN-ONLY, protected set, dry_run, passes, traps.
-- `Docs/windows.md` — find/close, headless doctrine.
-- `Docs/tray.md` — deck behavior, backlog, PARK trial.
-- `Docs/launchdeck-helper.md` — Go helper protocol, numbers, rebuild.
-- `Docs/verification.md` — gates + live-machine test policy.
-- `Docs/history.md` — moves, rename, incidents.
-- `Docs/status.md` — what is live/verified/open RIGHT NOW. Read first.
-- `Docs/plan.md` — full remaining-work plan + session handoff (traps, tests, backlog). Read second.
+### The One Rule (Live-Machine Safety)
+Before ANY command touching the live machine, write out:
+1. Exact PIDs / names / paths affected.
+2. Whether any could be the user's own app.
+3. Certainty it hits only the target — else STOP and narrow/ask.
 
-Skills that apply here: `windows-launcher-lifecycle` (start/detect/kill
-workflow + machine-side-effect discipline), `spike` (validate before
-build). Load them; they hold the proven snippets.
-(Old § map, for code comments referencing them: §4.5/§4.7/§4.9/§6 →
-`kill-safety.md`, §4.8 → `bat-template.md`, §4.6/§4.11 → `windows.md`,
-§4.4/§7 → `tray.md`, §4.10 → `launchdeck-helper.md`, §8 → `verification.md`.)
+Narrow + exact always; show kill lists before killing when in doubt. Full rules: [Docs/kill-safety.md](Docs/kill-safety.md).
 
-## The one rule (compact form — full text in `Docs/kill-safety.md`)
+### Kill Safety Constraints
+- **DOWN-ONLY** for legacy kill: never walk up to ancestor processes; protected set = self + all ancestors; never kill `powershell*`; never use `taskkill /T` or `WINDOWTITLE`.
+- **NEVER-seed GUI**: browsers and user desktop apps (`brave`, `chrome`, `msedge`, `firefox`, `opera`, `vivaldi`, `arc`, `explorer`, `discord`, `slack`, `teams`) must never be kill targets in either Job Object or legacy kill paths.
+- Localhost port killer must block `PID <= 4`, self/ancestor PIDs, and protected/system processes.
 
-Before ANY command touching the live machine, write out: (1) exact
-PIDs / names / paths affected, (2) whether any could be the user's own
-app, (3) certainty it hits only the target — else STOP and narrow/ask.
-Narrow + exact always; show kill lists before killing when in doubt.
+### v2 Architecture Direction (`v2/dotnet-redesign`)
+- **Stack**: C# (.NET 11 SDK) + WPF (`src/LaunchDeck.Core/`, `src/LaunchDeck.UI/`, `src/LaunchDeck.Tests/`) per [Docs/ADR-001-tech-stack.md](Docs/ADR-001-tech-stack.md).
+- **UI Consistency & Flow**: Every floating panel inherits from `DeckPanelWindow` using shared `DesignSystem.xaml` tokens; `FlowCoordinator` keeps the Speed Dial open while switching panels.
+- **Retired Features**: Sticky Note (`deck/ui/stickynote.py`, `sticky_notes.json`) is retired in v2 and must not be ported.
+- **Legacy Python Reference**: `launchdeck_core.py`, `deck/core/`, `deck/ui/`, and `launchdeck-helper/` remain on disk strictly as reference until v2 reaches parity.

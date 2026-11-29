@@ -1,0 +1,70 @@
+<panels:DeckPanelWindow x:Class="LaunchDeck.UI.Panels.WorksDashboardPanel"
+                        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:panels="clr-namespace:LaunchDeck.UI.Panels"
+                        PanelTitle="Works Dashboard"
+                        PanelSubtitle="Managed Job Objects &amp; workspaces"
+                        PanelGlyph="&#xE768;"
+                        Width="520"
+                        Height="590">
+    <panels:DeckPanelWindow.HeaderActions>
+        <Button x:Name="RefreshBtn"
+                Style="{StaticResource DeckIconButtonStyle}"
+                Content="&#xE72C;"
+                ToolTip="Refresh status" />
+    </panels:DeckPanelWindow.HeaderActions>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBox x:Name="FilterBox"
+                 Grid.Row="0"
+                 Style="{StaticResource DeckTextBoxStyle}"
+                 Tag="Search works..."
+                 Margin="0,0,0,10" />
+
+        <Grid Grid.Row="1" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="NewWorkBtn"
+                    Grid.Column="0"
+                    Style="{StaticResource DeckPrimaryButtonStyle}"
+                    Content="+ New Work"
+                    Padding="12,6" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button x:Name="StartAllBtn"
+                        Style="{StaticResource DeckGhostButtonStyle}"
+                        Content="Start All"
+                        Padding="11,6"
+                        Margin="0,0,6,0" />
+                <Button x:Name="StopAllBtn"
+                        Style="{StaticResource DeckDangerButtonStyle}"
+                        Content="Stop All"
+                        Padding="11,6" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock x:Name="StatusText"
+                   Grid.Row="2"
+                   FontSize="12"
+                   Foreground="{StaticResource TextSecondaryBrush}"
+                   Margin="2,0,2,8"
+                   Text="Ready" />
+
+        <ScrollViewer Grid.Row="3"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="WorksHost" Orientation="Vertical" />
+        </ScrollViewer>
+    </Grid>
+</panels:DeckPanelWindow>

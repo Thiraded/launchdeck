@@ -1,0 +1,53 @@
+<panels:DeckPanelWindow x:Class="LaunchDeck.UI.Panels.LocalhostManagerPanel"
+                        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:panels="clr-namespace:LaunchDeck.UI.Panels"
+                        PanelTitle="Localhost Manager"
+                        PanelSubtitle="Active listening ports across the machine"
+                        PanelGlyph="&#xE774;"
+                        Width="520"
+                        Height="560">
+    <panels:DeckPanelWindow.HeaderActions>
+        <StackPanel Orientation="Horizontal">
+            <ToggleButton x:Name="ShowSystemToggle"
+                          Content="System"
+                          FontFamily="{StaticResource DeckFontFamily}"
+                          FontSize="11.5"
+                          Padding="10,5"
+                          Margin="0,0,6,0"
+                          Cursor="Hand"
+                          ToolTip="Show protected Windows system services" />
+            <Button x:Name="RefreshBtn"
+                    Style="{StaticResource DeckIconButtonStyle}"
+                    Content="&#xE72C;"
+                    ToolTip="Refresh listening ports" />
+        </StackPanel>
+    </panels:DeckPanelWindow.HeaderActions>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBox x:Name="SearchBox"
+                 Grid.Row="0"
+                 Style="{StaticResource DeckTextBoxStyle}"
+                 Tag="Search ports, process, or PID..."
+                 Margin="0,0,0,10" />
+
+        <TextBlock x:Name="StatusBanner"
+                   Grid.Row="1"
+                   FontSize="12"
+                   Foreground="{StaticResource TextSecondaryBrush}"
+                   Margin="2,0,2,8"
+                   Text="Scanning listening TCP ports..." />
+
+        <ScrollViewer Grid.Row="2"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="PortsHost" Orientation="Vertical" />
+        </ScrollViewer>
+    </Grid>
+</panels:DeckPanelWindow>

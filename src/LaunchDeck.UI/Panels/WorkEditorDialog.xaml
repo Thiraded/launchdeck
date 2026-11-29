@@ -1,0 +1,64 @@
+<panels:DeckPanelWindow x:Class="LaunchDeck.UI.Panels.WorkEditorDialog"
+                        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:panels="clr-namespace:LaunchDeck.UI.Panels"
+                        PanelTitle="New Work"
+                        PanelSubtitle="Configure command and working folder"
+                        PanelGlyph="&#xE710;"
+                        Width="460"
+                        Height="430">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Work Name" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+        <TextBox x:Name="LabelBox" Grid.Row="1" Style="{StaticResource DeckTextBoxStyle}" Tag="e.g. Hamster Client" Margin="0,0,0,10" />
+
+        <TextBlock Grid.Row="2" Text="Working Directory" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+        <Grid Grid.Row="3" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="DirBox" Grid.Column="0" Style="{StaticResource DeckTextBoxStyle}" Tag="D:\Projects\my-app" Margin="0,0,8,0" />
+            <Button x:Name="BrowseBtn" Grid.Column="1" Style="{StaticResource DeckGhostButtonStyle}" Content="Browse" Padding="12,7" />
+        </Grid>
+
+        <TextBlock Grid.Row="4" Text="Command" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+        <TextBox x:Name="CmdBox" Grid.Row="5" Style="{StaticResource DeckTextBoxStyle}" Tag="e.g. npm run dev" Margin="0,0,0,10" />
+
+        <StackPanel Grid.Row="6" Orientation="Horizontal" Margin="0,2,0,6">
+            <RadioButton x:Name="TypeTerminalRadio"
+                         Content="Terminal (Managed Job)"
+                         IsChecked="True"
+                         Foreground="{StaticResource TextPrimaryBrush}"
+                         FontFamily="{StaticResource DeckFontFamily}"
+                         Margin="0,0,16,0" />
+            <RadioButton x:Name="TypeAppRadio"
+                         Content="Desktop App"
+                         Foreground="{StaticResource TextPrimaryBrush}"
+                         FontFamily="{StaticResource DeckFontFamily}" />
+        </StackPanel>
+
+        <TextBlock x:Name="ErrorText"
+                   Grid.Row="7"
+                   FontSize="12"
+                   Foreground="{StaticResource DangerHoverBrush}"
+                   VerticalAlignment="Top"
+                   TextWrapping="Wrap" />
+
+        <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="CancelBtn" Style="{StaticResource DeckGhostButtonStyle}" Content="Cancel" Margin="0,0,8,0" />
+            <Button x:Name="SaveBtn" Style="{StaticResource DeckPrimaryButtonStyle}" Content="Save Work" />
+        </StackPanel>
+    </Grid>
+</panels:DeckPanelWindow>

@@ -1,0 +1,41 @@
+<panels:DeckPanelWindow x:Class="LaunchDeck.UI.Panels.LogViewerPanel"
+                        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:panels="clr-namespace:LaunchDeck.UI.Panels"
+                        PanelTitle="Log Viewer"
+                        PanelSubtitle="Live stream &amp; tail"
+                        PanelGlyph="&#xE756;"
+                        Width="640"
+                        Height="520">
+    <panels:DeckPanelWindow.HeaderActions>
+        <StackPanel Orientation="Horizontal">
+            <ToggleButton x:Name="AutoScrollToggle"
+                          Content="Follow"
+                          IsChecked="True"
+                          FontFamily="{StaticResource DeckFontFamily}"
+                          FontSize="11.5"
+                          Padding="10,5"
+                          Margin="0,0,6,0"
+                          Cursor="Hand" />
+            <Button x:Name="ClearBtn"
+                    Style="{StaticResource DeckGhostButtonStyle}"
+                    Content="Clear"
+                    Padding="10,5" />
+        </StackPanel>
+    </panels:DeckPanelWindow.HeaderActions>
+
+    <Border Style="{StaticResource DeckCardStyle}"
+            Background="#FF0B0F17"
+            Padding="10">
+        <RichTextBox x:Name="LogBox"
+                     IsReadOnly="True"
+                     IsDocumentEnabled="True"
+                     VerticalScrollBarVisibility="Auto"
+                     HorizontalScrollBarVisibility="Disabled"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     FontFamily="{StaticResource DeckMonoFontFamily}"
+                     FontSize="12"
+                     Foreground="{StaticResource TextPrimaryBrush}" />
+    </Border>
+</panels:DeckPanelWindow>

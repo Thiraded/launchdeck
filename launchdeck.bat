@@ -1,6 +1,7 @@
 @echo off
-REM The launchdeck command always opens the tray dashboard UI.
-set "PYW=%LOCALAPPDATA%\hermes\hermes-agent\venv\Scripts\pythonw.exe"
-if not exist "%PYW%" set "PYW=pythonw.exe"
 cd /d "%~dp0"
-start "" "%PYW%" "%~dp0launchdeck_dashboard.py" %*
+set "EXE=%~dp0src\LaunchDeck.UI\bin\Release\net11.0-windows\LaunchDeck.UI.exe"
+if not exist "%EXE%" (
+    dotnet build "%~dp0src\LaunchDeck.UI\LaunchDeck.UI.csproj" -c Release
+)
+start "" "%EXE%" %*

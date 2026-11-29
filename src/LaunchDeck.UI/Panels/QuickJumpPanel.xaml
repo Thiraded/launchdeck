@@ -1,0 +1,13 @@
+<panels:DeckPanelWindow x:Class="LaunchDeck.UI.Panels.QuickJumpPanel"
+                        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:panels="clr-namespace:LaunchDeck.UI.Panels"
+                        PanelTitle="Projects"
+                        PanelSubtitle="1-click open workspace in VS Code"
+                        PanelGlyph="&#xE8B7;"
+                        Width="440"
+                        Height="440">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="ProjectsHost" Orientation="Vertical" />
+    </ScrollViewer>
+</panels:DeckPanelWindow>

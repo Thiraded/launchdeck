@@ -10,3 +10,6 @@ registry.json
 works.json
 launchdeck.settings.txt
 *.exe
+bin/
+obj/
+.vs/

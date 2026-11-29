@@ -1,0 +1,43 @@
+<panels:DeckOverlayWindow x:Class="LaunchDeck.UI.Panels.AwayOverlayWindow"
+                          xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                          xmlns:panels="clr-namespace:LaunchDeck.UI.Panels"
+                          Title="Away Overlay">
+    <Grid>
+        <Border Style="{StaticResource DeckCardStyle}"
+                Background="{StaticResource SurfaceBrush}"
+                CornerRadius="20"
+                Padding="48,36"
+                MaxWidth="760"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Effect="{StaticResource DeckPanelShadow}">
+            <StackPanel HorizontalAlignment="Center">
+                <Border Style="{StaticResource DeckPillBadgeStyle}"
+                        Background="#2AEF9E0B"
+                        HorizontalAlignment="Center"
+                        Margin="0,0,0,18">
+                    <TextBlock Text="AFK  •  AWAY FROM KEYBOARD"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource WarningBrush}" />
+                </Border>
+
+                <TextBlock x:Name="MessageLabel"
+                           FontFamily="{StaticResource DeckFontFamily}"
+                           FontSize="30"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource TextPrimaryBrush}"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           TextOptions.TextFormattingMode="Ideal" />
+
+                <TextBlock Text="Click anywhere or press Esc / Space / Enter to return"
+                           FontSize="12.5"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           HorizontalAlignment="Center"
+                           Margin="0,22,0,0" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</panels:DeckOverlayWindow>
