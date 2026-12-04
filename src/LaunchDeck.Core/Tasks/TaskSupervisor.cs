@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Text;
 using LaunchDeck.Core.Interop;
 using LaunchDeck.Core.Logging;
 
@@ -174,7 +175,9 @@ public sealed class TaskSupervisor : IDisposable
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
-            RedirectStandardError = true
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
         };
         foreach (var kv in plan.EnvironmentVariables)
         {
@@ -183,7 +186,8 @@ public sealed class TaskSupervisor : IDisposable
 
         var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
         var writer = new StreamWriter(
-            new FileStream(logPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
+            new FileStream(logPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite),
+            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))
         {
             AutoFlush = true
         };

@@ -1,6 +1,6 @@
 # LaunchDeck
 
-> Last Updated: 2026-11-29
+> Last Updated: 2026-12-04
 
 ## Orientation & Documentation
 - Read `AGENTS.md` and the assigned GitHub Issue first. Consult [Docs/README.md](Docs/README.md) as a topic router only when the path is unknown; read only the specific doc needed.
@@ -42,5 +42,5 @@ Narrow + exact always; show kill lists before killing when in doubt. Full rules:
 ### v2 Architecture Direction (`v2/dotnet-redesign`)
 - **Stack**: C# (.NET 11 SDK) + WPF (`src/LaunchDeck.Core/`, `src/LaunchDeck.UI/`, `src/LaunchDeck.Tests/`) per [Docs/ADR-001-tech-stack.md](Docs/ADR-001-tech-stack.md).
 - **UI Consistency & Flow**: Every floating panel inherits from `DeckPanelWindow` using shared `DesignSystem.xaml` tokens; `FlowCoordinator` keeps the Speed Dial open while switching panels.
-- **Retired Features**: Sticky Note (`deck/ui/stickynote.py`, `sticky_notes.json`) is retired in v2 and must not be ported.
+- **Sticky Tasks (`StickyTasksPanel`, `PinnedNoteWindow`)**: Reintroduced in v2 as offline-first sticky tasks with draggable pinned countdown notes, timed reminders, and optional Google Tasks OAuth 2.0 sync (legacy `deck/ui/stickynote.py` and `sticky_notes.json` are not imported).
 - **Legacy Python Reference**: `launchdeck_core.py`, `deck/core/`, `deck/ui/`, and `launchdeck-helper/` remain on disk strictly as reference until v2 reaches parity.

@@ -8,11 +8,16 @@ public partial class AwayNotePanel : DeckPanelWindow
 {
     private static readonly string[] Presets =
     [
-        "พักเบรกสักครู่",
-        "ไปทานข้าว เดี๋ยวกลับมา",
-        "ติดประชุม",
-        "ไปห้องน้ำสักครู่",
-        "Back in 5 mins"
+        "ห้องน้ำ",
+        "อาบน้ำ",
+        "ล้างจาน",
+        "ทำกับข้าว",
+        "กินข้าว",
+        "ซื้อของ",
+        "7-11",
+        "ไปตลาด",
+        "นอนเล่น",
+        "อู้"
     ];
 
     public AwayNotePanel()

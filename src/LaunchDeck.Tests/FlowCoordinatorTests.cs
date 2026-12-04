@@ -84,4 +84,19 @@ public sealed class FlowCoordinatorTests
         Assert.False(coordinator.IsRailOpen);
         Assert.Null(coordinator.ActiveTool);
     }
+
+    [Fact]
+    public void SelectTool_Settings_KeepsRailOpenAndSwitchesCleanly()
+    {
+        var coordinator = new FlowCoordinator();
+        coordinator.ToggleLauncher();
+
+        coordinator.SelectTool(DeckToolId.Settings);
+        Assert.True(coordinator.IsRailOpen);
+        Assert.Equal(DeckToolId.Settings, coordinator.ActiveTool);
+
+        coordinator.SelectTool(DeckToolId.WorksDashboard);
+        Assert.True(coordinator.IsRailOpen);
+        Assert.Equal(DeckToolId.WorksDashboard, coordinator.ActiveTool);
+    }
 }

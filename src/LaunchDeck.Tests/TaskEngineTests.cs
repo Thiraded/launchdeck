@@ -109,6 +109,25 @@ public sealed class TaskEngineTests
     }
 
     [Fact]
+    public void AnsiParser_ParseLineWithLinks_KeepsSplitColoredUrlAsSingleLink()
+    {
+        const string viteLine = "\x1B[32m  ➜  \x1B[0m\x1B[1mLocal:\x1B[22m   \x1B[36mhttp://localhost:\x1B[1m5173\x1B[22m/\x1B[39m";
+        IReadOnlyList<LogRun> runs = AnsiParser.ParseLineWithLinks(viteLine);
+
+        Assert.Equal("  ➜  Local:   http://localhost:5173/", string.Concat(runs.Select(r => r.Text)));
+
+        var linkRuns = runs.Where(r => r.LinkUrl is not null).ToList();
+        Assert.Equal(3, linkRuns.Count);
+        Assert.All(linkRuns, r => Assert.Equal("http://localhost:5173/", r.LinkUrl));
+        Assert.Equal("http://localhost:", linkRuns[0].Text);
+        Assert.False(linkRuns[0].IsBold);
+        Assert.Equal("5173", linkRuns[1].Text);
+        Assert.True(linkRuns[1].IsBold);
+        Assert.Equal("/", linkRuns[2].Text);
+        Assert.False(linkRuns[2].IsBold);
+    }
+
+    [Fact]
     public void TaskSupervisor_EnforcesBurstLimit_AndDistinguishesStates()
     {
         bool externalRunning = false;

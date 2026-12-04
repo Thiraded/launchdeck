@@ -4,40 +4,45 @@
                           xmlns:panels="clr-namespace:LaunchDeck.UI.Panels"
                           Title="Away Overlay">
     <Grid>
-        <Border Style="{StaticResource DeckCardStyle}"
-                Background="{StaticResource SurfaceBrush}"
-                CornerRadius="20"
-                Padding="48,36"
-                MaxWidth="760"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Effect="{StaticResource DeckPanelShadow}">
-            <StackPanel HorizontalAlignment="Center">
-                <Border Style="{StaticResource DeckPillBadgeStyle}"
-                        Background="#2AEF9E0B"
-                        HorizontalAlignment="Center"
-                        Margin="0,0,0,18">
-                    <TextBlock Text="AFK  •  AWAY FROM KEYBOARD"
-                               FontSize="11.5"
-                               FontWeight="SemiBold"
-                               Foreground="{StaticResource WarningBrush}" />
-                </Border>
+        <StackPanel HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    MaxWidth="820"
+                    Margin="32">
+            <TextBlock x:Name="HeaderLabel"
+                       FontFamily="{StaticResource DeckFontFamily}"
+                       FontSize="22"
+                       FontWeight="Medium"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       TextAlignment="Center"
+                       HorizontalAlignment="Center"
+                       TextOptions.TextFormattingMode="Ideal" />
 
-                <TextBlock x:Name="MessageLabel"
-                           FontFamily="{StaticResource DeckFontFamily}"
-                           FontSize="30"
-                           FontWeight="SemiBold"
-                           Foreground="{StaticResource TextPrimaryBrush}"
-                           TextWrapping="Wrap"
-                           TextAlignment="Center"
-                           TextOptions.TextFormattingMode="Ideal" />
+            <TextBlock x:Name="MessageLabel"
+                       FontFamily="{StaticResource DeckFontFamily}"
+                       FontSize="44"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource TextPrimaryBrush}"
+                       TextWrapping="Wrap"
+                       TextAlignment="Center"
+                       HorizontalAlignment="Center"
+                       Margin="0,12,0,16"
+                       TextOptions.TextFormattingMode="Ideal" />
 
-                <TextBlock Text="Click anywhere or press Esc / Space / Enter to return"
-                           FontSize="12.5"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           HorizontalAlignment="Center"
-                           Margin="0,22,0,0" />
-            </StackPanel>
-        </Border>
+            <TextBlock x:Name="ElapsedLabel"
+                       FontFamily="{StaticResource DeckFontFamily}"
+                       FontSize="24"
+                       FontWeight="Medium"
+                       Foreground="{StaticResource WarningBrush}"
+                       TextAlignment="Center"
+                       HorizontalAlignment="Center"
+                       TextOptions.TextFormattingMode="Ideal" />
+
+            <TextBlock Text="Click anywhere or press Esc / Space / Enter to return"
+                       FontSize="12"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Opacity="0.55"
+                       HorizontalAlignment="Center"
+                       Margin="0,28,0,0" />
+        </StackPanel>
     </Grid>
 </panels:DeckOverlayWindow>

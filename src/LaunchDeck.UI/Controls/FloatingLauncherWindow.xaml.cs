@@ -57,6 +57,15 @@ public partial class FloatingLauncherWindow : Window
 
     public Rect GetAnchorBounds() => new(Left + 10, Top + 10, 54, 54);
 
+    public void ResetToDefaultPosition()
+    {
+        Rect work = SystemParameters.WorkArea;
+        Left = work.Right - Width - 22;
+        Top = work.Bottom - Height - 28;
+        SavePosition();
+        PositionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private void UpdateGlyph(bool railOpen)
     {
         FabGlyph.Text = railOpen ? "\uE711" : "\uE945"; // Close 'X' vs Lightning bolt

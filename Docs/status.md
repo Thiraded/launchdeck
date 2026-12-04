@@ -1,4 +1,36 @@
-# Status — current state and open gates (updated 2026-10-08)
+# Status — current state and open gates
+
+> Last Updated: 2026-12-04
+
+## 2026-12-04 — v2.1.0 v1-Style Speed Dial, Sticky Tasks (Google Tasks + Reminders), Resizable Pinned Notes & Branch Updater
+
+- **v1-Style Speed Dial & Edge Mirroring** (`src/LaunchDeck.Core/Models/SpeedDialLayoutCalculator.cs`, `src/LaunchDeck.UI/Controls/SpeedDialWindow.xaml.cs`):
+  - Separated **Settings** (horizontally beside FAB) and **Exit** (opposite side of FAB, with horizontal fallback when pinned against the screen edge) into snug `52×52` icon-only satellite windows.
+  - Added automatic Left/Right screen-half horizontal mirroring (`[Pill][Icon]` on right, `[Icon][Pill]` on left) and Up/Down expansion.
+- **Sticky Tasks & Google Tasks Sync** (`src/LaunchDeck.Core/GoogleTasks/`, `src/LaunchDeck.Core/StickyTasks/`, `src/LaunchDeck.UI/Panels/StickyTasksPanel.xaml*`):
+  - Added offline-first Sticky Tasks (`%LocalAppData%\LaunchDeck\sticky_tasks.json`) with optional Google Tasks OAuth 2.0 + PKCE sync (`DpapiProtector`, `SecureTokenStore` with automatic DPAPI ingestion of local `client_secret.json`, `GoogleOAuthService`, `GoogleTasksClient`, `GoogleTasksSyncService`).
+  - Added **Google Tasks Sync** section in `SettingsPanel` (`Sign in with Google`, `client_secret.json` import, Default Task List, Auto-sync interval, Reminder sound toggle).
+- **Timed Reminders & Yellow Post-It Pinned Notes** (`ReminderScheduler.cs`, `ReminderToastWindow.xaml*`, `PinnedNoteWindow.xaml*`, `PinnedNoteManager.cs`):
+  - Background 5-second reminder checker pops `ReminderToastWindow` (`Mark Done`, `Snooze 10m / 30m`, `Dismiss`) with optional sound alert.
+  - Classic yellow Post-It `PinnedNoteWindow` with minimal header (`Done` + `Unpin`), draggable header, bottom-right resize grip persisting `PinnedWidth`/`PinnedHeight`, and remaining-duration-only live countdown.
+- **Git Branch Updater** (`scripts/update-deck.ps1`, `SettingsPanel.xaml*`):
+  - Added `Pull & Rebuild` in Settings (`main` only) and terminal `-Branch` / `-SelectBranch` flags in `scripts/update-deck.ps1`.
+- **Validation**: `dotnet test src/LaunchDeck.Tests/LaunchDeck.Tests.csproj` passed all 54 tests (`0 failed`, `0 skipped`).
+
+## 2026-12-03 — v2.0.0 Settings Panel, GitHub Releases Updater, Startup/Shortcut Controls & Initial Release
+
+- **Speed Dial Bottom Action Row** (`src/LaunchDeck.UI/Controls/SpeedDialWindow.xaml.cs`):
+  - Placed a **Settings** button (`\uE713`) with a live update-available indicator badge on the opposite (left) side of **Exit** (`\uE7E8`) on the bottom Speed Dial row.
+- **Settings Panel** (`src/LaunchDeck.UI/Panels/SettingsPanel.xaml`, `src/LaunchDeck.UI/Panels/SettingsPanel.xaml.cs`, `src/LaunchDeck.Core/Models/DeckToolId.cs`):
+  - **Software Update** (`src/LaunchDeck.Core/System/GitHubReleaseUpdater.cs`): checks `https://api.github.com/repos/Thiraded/launchdeck/releases/latest`, displays release notes, streams downloads with a visible progress bar (`UpdateProgressBar`), and stages/applies self-updates cleanly without `taskkill`.
+  - **Auto-Startup** (`src/LaunchDeck.Core/System/StartupRegistrationService.cs`): toggles `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run` (`LaunchDeck`) safely.
+  - **Desktop Shortcut** (`src/LaunchDeck.Core/System/DesktopShortcutService.cs`): creates, recreates, and removes `%USERPROFILE%\Desktop\LaunchDeck.lnk` via COM `IShellLinkW`.
+  - **Preferences & Utilities** (`src/LaunchDeck.Core/System/AppSettings.cs`): persists `CheckUpdatesOnStartup` and `HotkeyPreset` (`Alt+W`, `Ctrl+Shift+L`, `Alt+Space`, `Ctrl+Alt+D`, `Disabled`) in `%LocalAppData%\LaunchDeck\settings.json`, plus Reset FAB Position, Open Data Folder, and Open `works.json`.
+- **Release Packaging & GitHub Release**:
+  - `src/LaunchDeck.UI/LaunchDeck.UI.csproj` versioned at `2.0.0`.
+  - `scripts/publish-release.ps1` publishes a self-contained single-file `win-x64` package (`dist/LaunchDeck-v2.0.0-win-x64.zip`).
+  - Published `v2.0.0` at `https://github.com/Thiraded/launchdeck/releases`.
+- **Validation**: `dotnet test src/LaunchDeck.sln --nologo -v minimal` passed all 39 tests (`SettingsAndUpdaterTests`, `FlowCoordinatorTests`, `DesignSystemAndLayoutTests`, `TaskEngineTests`, `NetworkTests`, `BootstrapTests`).
 
 ## 2026-10-08 — Speed Dial (FAB) UI with Bloom Animation, Opposite Exit Door, and Independent Floating Dashboard
 
