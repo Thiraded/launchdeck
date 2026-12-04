@@ -1,8 +1,11 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace LaunchDeck.Core.Logging;
 
 public sealed record AnsiSegment(string Text, string? ColorHex, bool IsBold);
+
+public sealed record LogRun(string Text, string? ColorHex, bool IsBold, string? LinkUrl);
 
 /// <summary>
 /// Parses ANSI SGR escape sequences into styled text segments for LogViewerPanel.
@@ -11,6 +14,9 @@ public static partial class AnsiParser
 {
     [GeneratedRegex(@"\x1B\[([0-9;]*)m")]
     private static partial Regex SgrRegex();
+
+    [GeneratedRegex(@"https?://[^\s\)\]>""']+")]
+    private static partial Regex UrlRegex();
 
     private static readonly Dictionary<int, string> BasicColors = new()
     {
@@ -97,5 +103,79 @@ public static partial class AnsiParser
         }
 
         return segments;
+    }
+
+    /// <summary>
+    /// Parses ANSI SGR escape sequences and detects URLs across segment boundaries
+    /// so split-colored URLs (such as Vite's <c>http://localhost:&lt;bold&gt;5173&lt;/bold&gt;/</c>)
+    /// remain a single clickable link.
+    /// </summary>
+    public static IReadOnlyList<LogRun> ParseLineWithLinks(string? raw)
+    {
+        IReadOnlyList<AnsiSegment> segments = ParseLine(raw);
+        if (segments.Count == 0)
+        {
+            return [];
+        }
+
+        var fullTextBuilder = new StringBuilder();
+        foreach (AnsiSegment seg in segments)
+        {
+            fullTextBuilder.Append(seg.Text);
+        }
+
+        string fullText = fullTextBuilder.ToString();
+        MatchCollection urlMatches = UrlRegex().Matches(fullText);
+        if (urlMatches.Count == 0)
+        {
+            var plainRuns = new List<LogRun>(segments.Count);
+            foreach (AnsiSegment seg in segments)
+            {
+                plainRuns.Add(new LogRun(seg.Text, seg.ColorHex, seg.IsBold, null));
+            }
+            return plainRuns;
+        }
+
+        var runs = new List<LogRun>(segments.Count + urlMatches.Count);
+        int matchIdx = 0;
+        int segStart = 0;
+
+        foreach (AnsiSegment seg in segments)
+        {
+            int segEnd = segStart + seg.Text.Length;
+            int pos = segStart;
+
+            while (pos < segEnd)
+            {
+                while (matchIdx < urlMatches.Count && urlMatches[matchIdx].Index + urlMatches[matchIdx].Length <= pos)
+                {
+                    matchIdx++;
+                }
+
+                if (matchIdx >= urlMatches.Count || urlMatches[matchIdx].Index >= segEnd)
+                {
+                    runs.Add(new LogRun(seg.Text[(pos - segStart)..], seg.ColorHex, seg.IsBold, null));
+                    break;
+                }
+
+                Match m = urlMatches[matchIdx];
+                int mStart = m.Index;
+                int mEnd = m.Index + m.Length;
+
+                if (pos < mStart)
+                {
+                    runs.Add(new LogRun(seg.Text[(pos - segStart)..(mStart - segStart)], seg.ColorHex, seg.IsBold, null));
+                    pos = mStart;
+                }
+
+                int linkEndInSeg = Math.Min(segEnd, mEnd);
+                runs.Add(new LogRun(seg.Text[(pos - segStart)..(linkEndInSeg - segStart)], seg.ColorHex, seg.IsBold, m.Value));
+                pos = linkEndInSeg;
+            }
+
+            segStart = segEnd;
+        }
+
+        return runs;
     }
 }

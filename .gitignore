@@ -13,3 +13,4 @@ launchdeck.settings.txt
 bin/
 obj/
 .vs/
+dist/

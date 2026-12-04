@@ -1,4 +1,21 @@
-# Status — current state and open gates (updated 2026-10-08)
+# Status — current state and open gates
+
+> Last Updated: 2026-12-03
+
+## 2026-12-03 — v2.0.0 Settings Panel, GitHub Releases Updater, Startup/Shortcut Controls & Initial Release
+
+- **Speed Dial Bottom Action Row** (`src/LaunchDeck.UI/Controls/SpeedDialWindow.xaml.cs`):
+  - Placed a **Settings** button (`\uE713`) with a live update-available indicator badge on the opposite (left) side of **Exit** (`\uE7E8`) on the bottom Speed Dial row.
+- **Settings Panel** (`src/LaunchDeck.UI/Panels/SettingsPanel.xaml`, `src/LaunchDeck.UI/Panels/SettingsPanel.xaml.cs`, `src/LaunchDeck.Core/Models/DeckToolId.cs`):
+  - **Software Update** (`src/LaunchDeck.Core/System/GitHubReleaseUpdater.cs`): checks `https://api.github.com/repos/Thiraded/launchdeck/releases/latest`, displays release notes, streams downloads with a visible progress bar (`UpdateProgressBar`), and stages/applies self-updates cleanly without `taskkill`.
+  - **Auto-Startup** (`src/LaunchDeck.Core/System/StartupRegistrationService.cs`): toggles `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run` (`LaunchDeck`) safely.
+  - **Desktop Shortcut** (`src/LaunchDeck.Core/System/DesktopShortcutService.cs`): creates, recreates, and removes `%USERPROFILE%\Desktop\LaunchDeck.lnk` via COM `IShellLinkW`.
+  - **Preferences & Utilities** (`src/LaunchDeck.Core/System/AppSettings.cs`): persists `CheckUpdatesOnStartup` and `HotkeyPreset` (`Alt+W`, `Ctrl+Shift+L`, `Alt+Space`, `Ctrl+Alt+D`, `Disabled`) in `%LocalAppData%\LaunchDeck\settings.json`, plus Reset FAB Position, Open Data Folder, and Open `works.json`.
+- **Release Packaging & GitHub Release**:
+  - `src/LaunchDeck.UI/LaunchDeck.UI.csproj` versioned at `2.0.0`.
+  - `scripts/publish-release.ps1` publishes a self-contained single-file `win-x64` package (`dist/LaunchDeck-v2.0.0-win-x64.zip`).
+  - Published `v2.0.0` at `https://github.com/Thiraded/launchdeck/releases`.
+- **Validation**: `dotnet test src/LaunchDeck.sln --nologo -v minimal` passed all 39 tests (`SettingsAndUpdaterTests`, `FlowCoordinatorTests`, `DesignSystemAndLayoutTests`, `TaskEngineTests`, `NetworkTests`, `BootstrapTests`).
 
 ## 2026-10-08 — Speed Dial (FAB) UI with Bloom Animation, Opposite Exit Door, and Independent Floating Dashboard
 

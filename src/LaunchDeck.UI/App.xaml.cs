@@ -22,6 +22,11 @@ public partial class App : Application
     private FlowCoordinator? _coordinator;
     private FloatingLauncherWindow? _launcher;
     private SpeedDialWindow? _speedDial;
+    private AppSettings _settings = new();
+    private GitHubReleaseUpdater? _updater;
+    private StartupRegistrationService? _startupService;
+    private DesktopShortcutService? _shortcutService;
+    private UpdateCheckResult? _startupUpdateResult;
     private readonly Dictionary<DeckToolId, DeckPanelWindow> _panels = [];
     private LogViewerPanel? _logViewer;
     private string _repoRoot = Directory.GetCurrentDirectory();
@@ -38,23 +43,39 @@ public partial class App : Application
         }
 
         _repoRoot = ResolveRepoRoot();
+        _settings = AppSettingsStore.Load();
         _portScanner = new PortScanner();
         _portKiller = new PortKiller();
         _supervisor = new TaskSupervisor(_repoRoot);
+        _updater = new GitHubReleaseUpdater();
+        _startupService = new StartupRegistrationService();
+        _shortcutService = new DesktopShortcutService();
         _coordinator = new FlowCoordinator();
 
         _launcher = new FloatingLauncherWindow(_coordinator);
         _speedDial = new SpeedDialWindow(_coordinator, _launcher);
         _speedDial.ExitRequested += (_, _) => Shutdown(0);
 
+        _coordinator.RailVisibilityChanged += (_, open) =>
+        {
+            if (!open)
+            {
+                HideLogViewer();
+            }
+        };
         _coordinator.PanelOpenRequested += (_, tool) => ShowToolPanel(tool);
         _coordinator.PanelCloseRequested += (_, tool) => HideToolPanel(tool);
 
         _hotkeyService = new GlobalHotkeyService();
         _hotkeyService.HotkeyPressed += (_, _) => Dispatcher.Invoke(() => _coordinator.ToggleLauncher());
-        _hotkeyService.Start();
+        ApplyHotkeyPreset(_settings.HotkeyPreset);
 
         _launcher.Show();
+
+        if (_settings.CheckUpdatesOnStartup)
+        {
+            _ = CheckUpdatesOnStartupAsync();
+        }
     }
 
     private string ManifestPath => Path.Combine(_repoRoot, "works.json");
@@ -69,13 +90,18 @@ public partial class App : Application
             return existing;
         }
 
+        if (tool == DeckToolId.LogViewer)
+        {
+            return GetOrCreateLogViewer();
+        }
+
         DeckPanelWindow panel = tool switch
         {
             DeckToolId.WorksDashboard => new WorksDashboardPanel(ManifestPath, _supervisor!, OpenLogsForWork, _coordinator),
             DeckToolId.LocalhostManager => new LocalhostManagerPanel(_portScanner!, _portKiller!),
             DeckToolId.AwayNote => new AwayNotePanel(),
             DeckToolId.QuickJump => new QuickJumpPanel(_repoRoot, LoadManifest),
-            DeckToolId.LogViewer => GetOrCreateLogViewer(),
+            DeckToolId.Settings => CreateSettingsPanel(),
             _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, null)
         };
 
@@ -84,12 +110,83 @@ public partial class App : Application
         return panel;
     }
 
+    private SettingsPanel CreateSettingsPanel()
+    {
+        var panel = new SettingsPanel(
+            _updater!,
+            _startupService!,
+            _shortcutService!,
+            _settings,
+            ManifestPath,
+            ApplyHotkeyPreset,
+            () => _launcher?.ResetToDefaultPosition(),
+            available => _speedDial?.SetUpdateAvailableBadge(available),
+            () => Shutdown(0));
+
+        if (_startupUpdateResult is not null)
+        {
+            panel.ApplyBackgroundCheckResult(_startupUpdateResult);
+        }
+
+        return panel;
+    }
+
+    private (bool Success, string Message) ApplyHotkeyPreset(string preset)
+    {
+        if (_hotkeyService is null)
+        {
+            return (false, "Hotkey service not initialized.");
+        }
+
+        if (!AppSettingsStore.TryParseHotkeyPreset(preset, out uint modifiers, out uint vk))
+        {
+            _hotkeyService.Stop();
+            return (true, "Global hotkey disabled.");
+        }
+
+        if (_hotkeyService.Start(modifiers, vk))
+        {
+            return (true, $"Active hotkey: {preset}");
+        }
+
+        return (false, _hotkeyService.LastError ?? $"Could not register {preset}");
+    }
+
+    private async Task CheckUpdatesOnStartupAsync()
+    {
+        if (_updater is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            UpdateCheckResult result = await _updater.CheckForUpdatesAsync(SettingsPanel.GetCurrentVersion());
+            _startupUpdateResult = result;
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                _speedDial?.SetUpdateAvailableBadge(result.IsUpdateAvailable);
+                if (_panels.TryGetValue(DeckToolId.Settings, out var existing) && existing is SettingsPanel sp)
+                {
+                    sp.ApplyBackgroundCheckResult(result);
+                }
+            });
+        }
+        catch
+        {
+            // Startup update check is best-effort and never blocks or crashes launch.
+        }
+    }
+
     private LogViewerPanel GetOrCreateLogViewer()
     {
         if (_logViewer is null)
         {
             _logViewer = new LogViewerPanel(_supervisor!);
             WirePanelEvents(DeckToolId.LogViewer, _logViewer);
+            _panels[DeckToolId.LogViewer] = _logViewer;
         }
         return _logViewer;
     }
@@ -99,11 +196,31 @@ public partial class App : Application
         panel.SourceInitialized += (_, _) => _coordinator?.RegisterHwnd(Win32Topmost.GetWindowHandle(panel));
         panel.Closed += (_, _) => _coordinator?.UnregisterHwnd(Win32Topmost.GetWindowHandle(panel));
         panel.CloseRequested += (_, _) => _coordinator?.NotifyPanelClosedByUser(tool);
-        panel.Deactivated += (_, _) => _speedDial?.ScheduleFocusCheck();
+        panel.Deactivated += (_, _) =>
+        {
+            if (panel == _logViewer && _logViewer.IsVisible && _coordinator is { IsRailOpen: false, ActiveTool: null })
+            {
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (_logViewer.IsVisible && !_coordinator.IsOwnedHwnd(Win32Topmost.GetForegroundWindowHandle()))
+                    {
+                        _logViewer.HideAnimated();
+                    }
+                });
+                return;
+            }
+            _speedDial?.ScheduleFocusCheck();
+        };
         panel.KeyDown += (_, args) =>
         {
             if (args.Key == Key.Escape)
             {
+                if (panel == _logViewer && _logViewer.IsVisible)
+                {
+                    _logViewer.HideAnimated();
+                    args.Handled = true;
+                    return;
+                }
                 _coordinator?.HandleEscape();
                 args.Handled = true;
             }
@@ -112,6 +229,10 @@ public partial class App : Application
 
     private void ShowToolPanel(DeckToolId tool)
     {
+        if (tool != DeckToolId.LogViewer)
+        {
+            HideLogViewer();
+        }
         DeckPanelWindow panel = GetOrCreatePanel(tool);
         Rect anchor = _speedDial?.GetCombinedAnchorBounds() ?? _launcher!.GetAnchorBounds();
         panel.PositionNear(anchor);
@@ -124,6 +245,18 @@ public partial class App : Application
         if (_panels.TryGetValue(tool, out var panel))
         {
             panel.HideAnimated();
+        }
+        if (tool == DeckToolId.WorksDashboard)
+        {
+            HideLogViewer();
+        }
+    }
+
+    private void HideLogViewer()
+    {
+        if (_logViewer is { IsVisible: true })
+        {
+            _logViewer.HideAnimated();
         }
     }
 
@@ -153,6 +286,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _updater?.Dispose();
         _hotkeyService?.Dispose();
         _supervisor?.Dispose();
         _instanceGuard?.Dispose();

@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -10,7 +9,7 @@ namespace LaunchDeck.UI.Panels;
 
 public partial class LogViewerPanel : DeckPanelWindow
 {
-    private static readonly Regex UrlRegex = new(@"https?://[^\s\)\]>""']+", RegexOptions.Compiled);
+    private static readonly SolidColorBrush LinkBrush = CreateFrozenBrush(Color.FromRgb(96, 165, 250));
     private readonly TaskSupervisor _supervisor;
     private WorkItem? _currentWork;
 
@@ -59,14 +58,40 @@ public partial class LogViewerPanel : DeckPanelWindow
     private void AppendFormattedLine(string raw)
     {
         var para = new Paragraph { Margin = new Thickness(0, 0, 0, 2) };
-        foreach (AnsiSegment seg in AnsiParser.ParseLine(raw))
+        IReadOnlyList<LogRun> runs = AnsiParser.ParseLineWithLinks(raw);
+
+        Hyperlink? activeLink = null;
+        string? activeLinkUrl = null;
+
+        foreach (LogRun run in runs)
         {
-            Brush? fg = null;
-            if (!string.IsNullOrEmpty(seg.ColorHex))
+            if (string.IsNullOrEmpty(run.LinkUrl))
             {
-                fg = new SolidColorBrush((Color)ColorConverter.ConvertFromString(seg.ColorHex));
+                activeLink = null;
+                activeLinkUrl = null;
+                Brush? fg = null;
+                if (!string.IsNullOrEmpty(run.ColorHex))
+                {
+                    fg = new SolidColorBrush((Color)ColorConverter.ConvertFromString(run.ColorHex));
+                }
+                para.Inlines.Add(MakeRun(run.Text, fg, run.IsBold));
             }
-            AppendWithLinks(para, seg.Text, fg, seg.IsBold);
+            else
+            {
+                if (activeLink is null || !string.Equals(activeLinkUrl, run.LinkUrl, StringComparison.Ordinal))
+                {
+                    string url = run.LinkUrl;
+                    activeLink = new Hyperlink { Foreground = LinkBrush };
+                    activeLink.Click += (_, _) =>
+                    {
+                        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
+                    };
+                    para.Inlines.Add(activeLink);
+                    activeLinkUrl = url;
+                }
+
+                activeLink.Inlines.Add(MakeRun(run.Text, foreground: null, run.IsBold));
+            }
         }
 
         LogBox.Document.Blocks.Add(para);
@@ -81,33 +106,11 @@ public partial class LogViewerPanel : DeckPanelWindow
         }
     }
 
-    private static void AppendWithLinks(Paragraph para, string text, Brush? foreground, bool bold)
+    private static SolidColorBrush CreateFrozenBrush(Color color)
     {
-        int cursor = 0;
-        foreach (Match m in UrlRegex.Matches(text))
-        {
-            if (m.Index > cursor)
-            {
-                para.Inlines.Add(MakeRun(text[cursor..m.Index], foreground, bold));
-            }
-
-            var link = new Hyperlink(new Run(m.Value))
-            {
-                Foreground = new SolidColorBrush(Color.FromRgb(96, 165, 250))
-            };
-            string url = m.Value;
-            link.Click += (_, _) =>
-            {
-                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch { }
-            };
-            para.Inlines.Add(link);
-            cursor = m.Index + m.Length;
-        }
-
-        if (cursor < text.Length)
-        {
-            para.Inlines.Add(MakeRun(text[cursor..], foreground, bold));
-        }
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     private static Run MakeRun(string text, Brush? foreground, bool bold)

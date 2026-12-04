@@ -9,7 +9,8 @@ public enum DeckToolId
     LocalhostManager,
     AwayNote,
     QuickJump,
-    LogViewer
+    LogViewer,
+    Settings
 }
 
 public sealed record SpeedDialToolDescriptor(

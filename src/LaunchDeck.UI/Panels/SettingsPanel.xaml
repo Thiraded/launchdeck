@@ -1,0 +1,451 @@
+<panels:DeckPanelWindow x:Class="LaunchDeck.UI.Panels.SettingsPanel"
+                        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                        xmlns:panels="clr-namespace:LaunchDeck.UI.Panels"
+                        PanelTitle="Settings"
+                        PanelSubtitle="Updates, startup, shortcuts &amp; preferences"
+                        PanelGlyph="&#xE713;"
+                        Width="460"
+                        Height="575">
+    <panels:DeckPanelWindow.Resources>
+        <!-- Pill Toggle Switch -->
+        <Style x:Key="DeckToggleSwitchStyle" TargetType="CheckBox">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Track"
+                                Width="42"
+                                Height="22"
+                                CornerRadius="11"
+                                Background="{StaticResource SurfaceElevatedBrush}"
+                                BorderBrush="{StaticResource BorderHairlineBrush}"
+                                BorderThickness="1">
+                            <Border x:Name="Thumb"
+                                    Width="16"
+                                    Height="16"
+                                    CornerRadius="8"
+                                    Background="{StaticResource TextSecondaryBrush}"
+                                    HorizontalAlignment="Left"
+                                    Margin="2,0,2,0" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentBrush}" />
+                                <Setter TargetName="Track" Property="BorderBrush" Value="{StaticResource AccentHoverBrush}" />
+                                <Setter TargetName="Thumb" Property="Background" Value="#FFFFFF" />
+                                <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Track" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Rounded Update Progress Bar -->
+        <Style x:Key="DeckUpdateProgressBarStyle" TargetType="ProgressBar">
+            <Setter Property="Height" Value="8" />
+            <Setter Property="Minimum" Value="0" />
+            <Setter Property="Maximum" Value="100" />
+            <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid x:Name="TemplateRoot">
+                            <Border x:Name="PART_Track"
+                                    CornerRadius="4"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{StaticResource BorderHairlineBrush}"
+                                    BorderThickness="1" />
+                            <Border x:Name="PART_Indicator"
+                                    CornerRadius="4"
+                                    HorizontalAlignment="Left"
+                                    Background="{TemplateBinding Foreground}" />
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Dark ComboBox -->
+        <Style x:Key="DeckComboBoxItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="FontFamily" Value="{StaticResource DeckFontFamily}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource CardHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#334F8CFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="DeckComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+            <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BorderHairlineBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="{StaticResource DeckFontFamily}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Padding" Value="10,6" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource DeckComboBoxItemStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton"
+                                          Focusable="False"
+                                          IsChecked="{Binding Path=IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bd"
+                                                Background="{StaticResource SurfaceElevatedBrush}"
+                                                BorderBrush="{StaticResource BorderHairlineBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="10,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <ContentPresenter Grid.Column="0" />
+                                                <TextBlock Grid.Column="1"
+                                                           Text="&#xE70D;"
+                                                           FontFamily="{StaticResource DeckGlyphFontFamily}"
+                                                           FontSize="10"
+                                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                                           VerticalAlignment="Center"
+                                                           Margin="8,0,0,0" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="11,6,28,6"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left" />
+                            <Popup x:Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+                                <Border Margin="0,4,0,0"
+                                        MinWidth="{TemplateBinding ActualWidth}"
+                                        MaxHeight="200"
+                                        Background="{StaticResource CardBrush}"
+                                        BorderBrush="{StaticResource BorderHairlineBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="4">
+                                    <ScrollViewer SnapsToDevicePixels="True">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </panels:DeckPanelWindow.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Orientation="Vertical">
+
+            <!-- Section 1: Software Update -->
+            <Border Style="{StaticResource DeckCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Software Update"
+                                       FontSize="13.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                            <Border Style="{StaticResource DeckPillBadgeStyle}" Margin="8,0,0,0">
+                                <TextBlock x:Name="CurrentVersionBadge"
+                                           Text="v2.0.0"
+                                           FontFamily="{StaticResource DeckMonoFontFamily}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource AccentBrush}" />
+                            </Border>
+                        </StackPanel>
+
+                        <Button x:Name="OpenReleasesBtn"
+                                Grid.Column="1"
+                                Style="{StaticResource DeckGhostButtonStyle}"
+                                Content="GitHub Releases &#x2197;"
+                                FontSize="11.5"
+                                Padding="8,4" />
+                    </Grid>
+
+                    <TextBlock x:Name="UpdateStatusText"
+                               Text="Click Check for Updates to query GitHub Releases."
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               Margin="0,0,0,8" />
+
+                    <!-- Visible Update Progress Bar -->
+                    <StackPanel x:Name="UpdateBarHost" Margin="0,0,0,10">
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="UpdateProgressStageText"
+                                       Grid.Column="0"
+                                       Text="Ready"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="UpdateProgressDetailText"
+                                       Grid.Column="1"
+                                       Text="0%"
+                                       FontFamily="{StaticResource DeckMonoFontFamily}"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </Grid>
+                        <ProgressBar x:Name="UpdateProgressBar"
+                                     Style="{StaticResource DeckUpdateProgressBarStyle}"
+                                     Value="0" />
+                    </StackPanel>
+
+                    <Border x:Name="ReleaseNotesBox"
+                            Visibility="Collapsed"
+                            Background="{StaticResource SurfaceElevatedBrush}"
+                            BorderBrush="{StaticResource BorderHairlineBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="10,8"
+                            Margin="0,0,0,10">
+                        <TextBlock x:Name="ReleaseNotesText"
+                                   FontSize="11.5"
+                                   TextWrapping="Wrap"
+                                   MaxHeight="90"
+                                   TextTrimming="CharacterEllipsis"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Border>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button x:Name="CheckUpdateBtn"
+                                Grid.Column="0"
+                                Style="{StaticResource DeckGhostButtonStyle}"
+                                Content="Check for Updates"
+                                Padding="12,7" />
+
+                        <Button x:Name="GitUpdateBtn"
+                                Grid.Column="1"
+                                Style="{StaticResource DeckGhostButtonStyle}"
+                                Content="Pull &amp; Rebuild"
+                                ToolTip="Update from main branch via scripts/update-deck.ps1"
+                                Margin="8,0,0,0"
+                                Padding="12,7" />
+
+                        <Button x:Name="InstallUpdateBtn"
+                                Grid.Column="3"
+                                Style="{StaticResource DeckPrimaryButtonStyle}"
+                                Content="Update Now"
+                                IsEnabled="False"
+                                Padding="14,7" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Section 2: System Integration -->
+            <Border Style="{StaticResource DeckCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="System Integration"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Margin="0,0,0,10" />
+
+                    <!-- Auto-Startup -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="Start with Windows"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock x:Name="StartupSubtitleText"
+                                       Text="Launch automatically when you sign in"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <CheckBox x:Name="AutoStartupToggle"
+                                  Grid.Column="1"
+                                  Style="{StaticResource DeckToggleSwitchStyle}" />
+                    </Grid>
+
+                    <Border Height="1" Background="{StaticResource BorderHairlineBrush}" Margin="0,0,0,12" />
+
+                    <!-- Desktop Shortcut -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="Desktop Shortcut"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock x:Name="ShortcutStatusText"
+                                       Text="Not created on Desktop"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="CreateShortcutBtn"
+                                    Style="{StaticResource DeckGhostButtonStyle}"
+                                    Content="Create Shortcut"
+                                    Padding="10,6" />
+                            <Button x:Name="RemoveShortcutBtn"
+                                    Style="{StaticResource DeckDangerButtonStyle}"
+                                    Content="Remove"
+                                    Margin="6,0,0,0"
+                                    Padding="10,6"
+                                    Visibility="Collapsed" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Section 3: Preferences & Utilities -->
+            <Border Style="{StaticResource DeckCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Preferences &amp; Utilities"
+                               FontSize="13.5"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource TextPrimaryBrush}"
+                               Margin="0,0,0,10" />
+
+                    <!-- Check updates on startup -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="Check for updates on startup"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Text="Show a green dot on Settings when a release is available"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <CheckBox x:Name="CheckOnStartupToggle"
+                                  Grid.Column="1"
+                                  Style="{StaticResource DeckToggleSwitchStyle}" />
+                    </Grid>
+
+                    <!-- Global Hotkey Preset -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="150" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                            <TextBlock Text="Global Hotkey"
+                                       FontSize="13"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock x:Name="HotkeyStatusText"
+                                       Text="Toggle Speed Dial anywhere"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <ComboBox x:Name="HotkeyComboBox"
+                                  Grid.Column="1"
+                                  Style="{StaticResource DeckComboBoxStyle}"
+                                  VerticalAlignment="Center" />
+                    </Grid>
+
+                    <Border Height="1" Background="{StaticResource BorderHairlineBrush}" Margin="0,0,0,12" />
+
+                    <!-- Utilities -->
+                    <WrapPanel Orientation="Horizontal">
+                        <Button x:Name="ResetFabBtn"
+                                Style="{StaticResource DeckGhostButtonStyle}"
+                                Content="Reset FAB Position"
+                                Margin="0,0,8,6" />
+                        <Button x:Name="OpenDataFolderBtn"
+                                Style="{StaticResource DeckGhostButtonStyle}"
+                                Content="Open Data Folder"
+                                Margin="0,0,8,6" />
+                        <Button x:Name="OpenManifestBtn"
+                                Style="{StaticResource DeckGhostButtonStyle}"
+                                Content="Open works.json"
+                                Margin="0,0,0,6" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</panels:DeckPanelWindow>
