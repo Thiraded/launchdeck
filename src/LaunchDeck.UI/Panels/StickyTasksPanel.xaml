@@ -143,28 +143,54 @@
         </Grid.RowDefinitions>
 
         <!-- Sync & List Bar -->
-        <Grid Grid.Row="0" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-            <TextBlock x:Name="AccountStatusText"
-                       Grid.Column="0"
-                       Text="Local mode • Sign in to Google Tasks in Settings"
-                       FontSize="11.5"
-                       Foreground="{StaticResource TextSecondaryBrush}"
-                       TextTrimming="CharacterEllipsis"
-                       VerticalAlignment="Center"
-                       Margin="0,0,8,0" />
+                <TextBlock x:Name="AccountStatusText"
+                           Grid.Column="0"
+                           Text="Local mode • Sign in to Google Tasks in Settings"
+                           FontSize="11.5"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center"
+                           Margin="0,0,8,0" />
 
-            <ComboBox x:Name="TaskListComboBox"
-                      Grid.Column="1"
-                      MinWidth="135"
-                      MaxWidth="175"
-                      Style="{StaticResource StickyComboBoxStyle}"
-                      Visibility="Collapsed" />
-        </Grid>
+                <ComboBox x:Name="TaskListComboBox"
+                          Grid.Column="1"
+                          MinWidth="135"
+                          MaxWidth="175"
+                          Style="{StaticResource StickyComboBoxStyle}"
+                          Visibility="Collapsed" />
+            </Grid>
+
+            <Border x:Name="SyncErrorBanner"
+                    Visibility="Collapsed"
+                    Margin="0,8,0,0"
+                    Padding="10,8"
+                    CornerRadius="8"
+                    Background="#28EF4444"
+                    BorderBrush="#66EF4444"
+                    BorderThickness="1">
+                <StackPanel>
+                    <TextBlock x:Name="SyncErrorText"
+                               FontSize="11.5"
+                               Foreground="#FCA5A5"
+                               TextWrapping="Wrap" />
+                    <Button x:Name="EnableTasksApiBtn"
+                            Style="{StaticResource DeckGhostButtonStyle}"
+                            Content="Enable Google Tasks API &#x2197;"
+                            FontSize="11"
+                            Padding="9,4"
+                            Margin="0,6,0,0"
+                            HorizontalAlignment="Left"
+                            Visibility="Collapsed" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
 
         <!-- Quick-Add Card -->
         <Border Grid.Row="1" Style="{StaticResource DeckCardStyle}" Margin="0,0,0,12">

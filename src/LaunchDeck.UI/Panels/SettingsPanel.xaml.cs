@@ -205,9 +205,11 @@ public partial class SettingsPanel : DeckPanelWindow
         {
             GoogleConnectedBadge.Visibility = Visibility.Visible;
             GoogleAccountText.Text = string.IsNullOrWhiteSpace(token.Email) ? "Google Account Connected" : token.Email;
-            GoogleStatusText.Text = _syncService.LastSyncUtc.HasValue
-                ? $"Last synced {_syncService.LastSyncUtc.Value.ToLocalTime():HH:mm}"
-                : "Ready to sync Sticky Tasks";
+            GoogleStatusText.Text = !string.IsNullOrWhiteSpace(_syncService.LastError)
+                ? $"Sync error: {_syncService.LastError}"
+                : _syncService.LastSyncUtc.HasValue
+                    ? $"Last synced {_syncService.LastSyncUtc.Value.ToLocalTime():HH:mm}"
+                    : "Ready to sync Sticky Tasks";
             GoogleSignInBtn.Visibility = Visibility.Collapsed;
             GoogleSignOutBtn.Visibility = Visibility.Visible;
             GoogleDefaultListRow.Visibility = Visibility.Visible;

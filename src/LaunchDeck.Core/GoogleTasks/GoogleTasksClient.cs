@@ -211,7 +211,7 @@ public sealed class GoogleTasksClient : IDisposable
         if (!resp.IsSuccessStatusCode)
         {
             string err = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            throw new InvalidOperationException($"Google Tasks API DELETE failed ({(int)resp.StatusCode}): {err}");
+            throw new InvalidOperationException(ExtractFriendlyErrorMessage((int)resp.StatusCode, err));
         }
     }
 
@@ -235,10 +235,55 @@ public sealed class GoogleTasksClient : IDisposable
         string body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
         if (!resp.IsSuccessStatusCode)
         {
-            throw new InvalidOperationException($"Google Tasks API {method} failed ({(int)resp.StatusCode}): {body}");
+            throw new InvalidOperationException(ExtractFriendlyErrorMessage((int)resp.StatusCode, body));
         }
 
         return JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+    }
+
+    public static string ExtractFriendlyErrorMessage(int statusCode, string? rawBody)
+    {
+        if (!string.IsNullOrWhiteSpace(rawBody))
+        {
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(rawBody);
+                if (doc.RootElement.TryGetProperty("error", out JsonElement errEl))
+                {
+                    if (errEl.ValueKind == JsonValueKind.Object &&
+                        errEl.TryGetProperty("message", out JsonElement msgEl) &&
+                        msgEl.ValueKind == JsonValueKind.String)
+                    {
+                        string? msg = msgEl.GetString()?.Trim();
+                        if (!string.IsNullOrEmpty(msg))
+                        {
+                            return $"HTTP {statusCode}: {msg}";
+                        }
+                    }
+                    else if (errEl.ValueKind == JsonValueKind.String)
+                    {
+                        string? msg = errEl.GetString()?.Trim();
+                        if (!string.IsNullOrEmpty(msg))
+                        {
+                            return $"HTTP {statusCode}: {msg}";
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Fall back to raw text snippet below.
+            }
+
+            string trimmed = rawBody.Trim();
+            if (trimmed.Length > 240)
+            {
+                trimmed = trimmed[..240] + "...";
+            }
+            return $"HTTP {statusCode}: {trimmed}";
+        }
+
+        return $"HTTP {statusCode}";
     }
 
     private static string FormatGoogleDueDate(DateTimeOffset dueUtc) =>

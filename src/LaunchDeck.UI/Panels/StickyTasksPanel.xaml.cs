@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -74,6 +75,20 @@ public partial class StickyTasksPanel : DeckPanelWindow
         };
 
         RefreshBtn.Click += async (_, _) => await SyncAndReloadAsync();
+        EnableTasksApiBtn.Click += (_, _) =>
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("https://console.cloud.google.com/apis/library/tasks.googleapis.com")
+                {
+                    UseShellExecute = true
+                });
+            }
+            catch
+            {
+                // Ignore browser launch errors.
+            }
+        };
         TaskListComboBox.SelectionChanged += async (_, _) => await OnTaskListChangedAsync();
         ToggleCompletedBtn.Click += (_, _) =>
         {
@@ -129,6 +144,24 @@ public partial class StickyTasksPanel : DeckPanelWindow
             SyncBadgeText.Foreground = _syncService.LastError is null
                 ? new SolidColorBrush(Color.FromRgb(74, 222, 128))
                 : new SolidColorBrush(Color.FromRgb(248, 113, 113));
+
+            if (!string.IsNullOrWhiteSpace(_syncService.LastError))
+            {
+                SyncBadgeBorder.ToolTip = _syncService.LastError;
+                SyncErrorText.Text = _syncService.LastError;
+                SyncErrorBanner.Visibility = Visibility.Visible;
+                bool looksLikeDisabledApi =
+                    _syncService.LastError.Contains("403", StringComparison.OrdinalIgnoreCase) ||
+                    _syncService.LastError.Contains("disabled", StringComparison.OrdinalIgnoreCase) ||
+                    _syncService.LastError.Contains("not been used", StringComparison.OrdinalIgnoreCase);
+                EnableTasksApiBtn.Visibility = looksLikeDisabledApi ? Visibility.Visible : Visibility.Collapsed;
+            }
+            else
+            {
+                SyncBadgeBorder.ToolTip = null;
+                SyncErrorBanner.Visibility = Visibility.Collapsed;
+                EnableTasksApiBtn.Visibility = Visibility.Collapsed;
+            }
         }
         else
         {
@@ -136,6 +169,9 @@ public partial class StickyTasksPanel : DeckPanelWindow
             SyncBadgeText.Text = "Local";
             SyncBadgeBorder.Background = new SolidColorBrush(Color.FromArgb(34, 100, 116, 139));
             SyncBadgeText.Foreground = (Brush)FindResource("TextSecondaryBrush");
+            SyncBadgeBorder.ToolTip = null;
+            SyncErrorBanner.Visibility = Visibility.Collapsed;
+            EnableTasksApiBtn.Visibility = Visibility.Collapsed;
             TaskListComboBox.Visibility = Visibility.Collapsed;
         }
     }

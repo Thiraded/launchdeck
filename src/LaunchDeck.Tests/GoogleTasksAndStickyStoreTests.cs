@@ -373,6 +373,24 @@ public sealed class GoogleTasksAndStickyStoreTests
         }
     }
 
+    [Fact]
+    public void GoogleTasksClient_ExtractsFriendlyErrorMessage()
+    {
+        string json = """
+            {
+              "error": {
+                "code": 403,
+                "message": "Google Tasks API has not been used in project 123 before or it is disabled."
+              }
+            }
+            """;
+        string formatted = GoogleTasksClient.ExtractFriendlyErrorMessage(403, json);
+        Assert.Equal("HTTP 403: Google Tasks API has not been used in project 123 before or it is disabled.", formatted);
+
+        Assert.Equal("HTTP 500: Bad Gateway", GoogleTasksClient.ExtractFriendlyErrorMessage(500, "Bad Gateway"));
+        Assert.Equal("HTTP 401", GoogleTasksClient.ExtractFriendlyErrorMessage(401, null));
+    }
+
     private static string Base64Url(string text) =>
         Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
