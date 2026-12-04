@@ -25,6 +25,7 @@ public sealed class SecureTokenStore
 
     public string TokenFilePath => Path.Combine(_directoryPath, "google_tasks_token.dat");
     public string ClientConfigFilePath => Path.Combine(_directoryPath, "google_oauth_client.dat");
+    public string ClientConfigFallbackJsonPath => Path.Combine(_directoryPath, "client_secret.json");
 
     public GoogleAuthToken? LoadToken() => ReadEncrypted<GoogleAuthToken>(TokenFilePath);
 
@@ -36,7 +37,35 @@ public sealed class SecureTokenStore
 
     public void DeleteToken() => DeleteIfExists(TokenFilePath);
 
-    public GoogleOAuthClientConfig? LoadClientConfig() => ReadEncrypted<GoogleOAuthClientConfig>(ClientConfigFilePath);
+    public GoogleOAuthClientConfig? LoadClientConfig()
+    {
+        GoogleOAuthClientConfig? existing = ReadEncrypted<GoogleOAuthClientConfig>(ClientConfigFilePath);
+        if (existing is not null)
+        {
+            return existing;
+        }
+
+        try
+        {
+            if (File.Exists(ClientConfigFallbackJsonPath))
+            {
+                string json = File.ReadAllText(ClientConfigFallbackJsonPath);
+                if (GoogleOAuthClientConfig.TryParseClientSecretJson(json, out GoogleOAuthClientConfig? parsed, out _) &&
+                    parsed is not null)
+                {
+                    SaveClientConfig(parsed);
+                    DeleteIfExists(ClientConfigFallbackJsonPath);
+                    return parsed;
+                }
+            }
+        }
+        catch
+        {
+            // Ignore malformed or unreadable fallback JSON.
+        }
+
+        return null;
+    }
 
     public void SaveClientConfig(GoogleOAuthClientConfig config)
     {

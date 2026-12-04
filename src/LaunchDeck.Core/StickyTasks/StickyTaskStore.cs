@@ -181,7 +181,13 @@ public sealed class StickyTaskStore
         }
     }
 
-    public StickyTaskItem? SetPinned(string localId, bool isPinned, double? x = null, double? y = null)
+    public StickyTaskItem? SetPinned(
+        string localId,
+        bool isPinned,
+        double? x = null,
+        double? y = null,
+        double? width = null,
+        double? height = null)
     {
         lock (_sync)
         {
@@ -200,6 +206,14 @@ public sealed class StickyTaskStore
             if (y.HasValue)
             {
                 target.PinnedY = y.Value;
+            }
+            if (width.HasValue)
+            {
+                target.PinnedWidth = width.Value;
+            }
+            if (height.HasValue)
+            {
+                target.PinnedHeight = height.Value;
             }
             target.UpdatedUtc = DateTimeOffset.UtcNow;
             SaveUnsafe(items);

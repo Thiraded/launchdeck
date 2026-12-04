@@ -30,7 +30,7 @@ public partial class StickyTasksPanel : DeckPanelWindow
     private readonly AppSettings _settings;
     private readonly Action<StickyTaskItem> _triggerImmediateReminder;
     private readonly DispatcherTimer _countdownTimer;
-    private readonly Dictionary<string, TextBlock> _countdownLabels = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (TextBlock Icon, TextBlock Label)> _countdownBadges = new(StringComparer.Ordinal);
     private string? _expandedReminderTaskId;
     private bool _showCompleted;
     private bool _isSyncing;
@@ -269,7 +269,7 @@ public partial class StickyTasksPanel : DeckPanelWindow
 
     private void RenderTasks()
     {
-        _countdownLabels.Clear();
+        _countdownBadges.Clear();
         ActiveTasksHost.Children.Clear();
         CompletedTasksHost.Children.Clear();
 
@@ -422,6 +422,16 @@ public partial class StickyTasksPanel : DeckPanelWindow
 
         if (item.RemindAtUtc.HasValue && !item.IsCompleted)
         {
+            var bellGlyph = new TextBlock
+            {
+                Text = "\uEA8F",
+                FontFamily = (FontFamily)FindResource("DeckGlyphFontFamily"),
+                FontSize = 11,
+                Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36)),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 5, 0)
+            };
+
             var countdownLabel = new TextBlock
             {
                 FontFamily = (FontFamily)FindResource("DeckMonoFontFamily"),
@@ -430,7 +440,11 @@ public partial class StickyTasksPanel : DeckPanelWindow
                 Foreground = new SolidColorBrush(Color.FromRgb(251, 191, 36)),
                 VerticalAlignment = VerticalAlignment.Center
             };
-            _countdownLabels[item.LocalId] = countdownLabel;
+            _countdownBadges[item.LocalId] = (bellGlyph, countdownLabel);
+
+            var badgeRow = new StackPanel { Orientation = Orientation.Horizontal };
+            badgeRow.Children.Add(bellGlyph);
+            badgeRow.Children.Add(countdownLabel);
 
             var badge = new Border
             {
@@ -441,7 +455,7 @@ public partial class StickyTasksPanel : DeckPanelWindow
                 BorderBrush = new SolidColorBrush(Color.FromArgb(80, 245, 158, 11)),
                 BorderThickness = new Thickness(1),
                 HorizontalAlignment = HorizontalAlignment.Left,
-                Child = countdownLabel
+                Child = badgeRow
             };
             textCol.Children.Add(badge);
         }
@@ -611,7 +625,7 @@ public partial class StickyTasksPanel : DeckPanelWindow
 
     private void RefreshCountdownLabels()
     {
-        if (_countdownLabels.Count == 0)
+        if (_countdownBadges.Count == 0)
         {
             return;
         }
@@ -620,14 +634,14 @@ public partial class StickyTasksPanel : DeckPanelWindow
         IReadOnlyList<StickyTaskItem> items = _store.Load();
         foreach (StickyTaskItem item in items)
         {
-            if (item.RemindAtUtc.HasValue && _countdownLabels.TryGetValue(item.LocalId, out TextBlock? lbl))
+            if (item.RemindAtUtc.HasValue && _countdownBadges.TryGetValue(item.LocalId, out var pair))
             {
-                string time = item.RemindAtUtc.Value.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
-                string cd = ReminderScheduler.FormatCountdown(item.RemindAtUtc, now);
-                lbl.Text = $"\uEA8F {time} • {cd}";
-                lbl.Foreground = item.RemindAtUtc.Value <= now
+                Brush color = item.RemindAtUtc.Value <= now
                     ? new SolidColorBrush(Color.FromRgb(248, 113, 113))
                     : new SolidColorBrush(Color.FromRgb(251, 191, 36));
+                pair.Label.Text = ReminderScheduler.FormatCountdown(item.RemindAtUtc, now);
+                pair.Label.Foreground = color;
+                pair.Icon.Foreground = color;
             }
         }
     }

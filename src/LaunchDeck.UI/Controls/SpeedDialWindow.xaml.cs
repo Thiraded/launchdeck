@@ -97,7 +97,11 @@ public partial class SpeedDialWindow : Window
         var win = new Window
         {
             Title = title,
-            SizeToContent = SizeToContent.WidthAndHeight,
+            Width = 52,
+            Height = 52,
+            MinWidth = 0,
+            MinHeight = 0,
+            SizeToContent = SizeToContent.Manual,
             WindowStyle = WindowStyle.None,
             AllowsTransparency = true,
             Background = Brushes.Transparent,
@@ -311,7 +315,8 @@ public partial class SpeedDialWindow : Window
         {
             Width = 40,
             Height = 40,
-            Margin = new Thickness(6),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
             Cursor = Cursors.Hand,
             ToolTip = "Settings",
             RenderTransform = new TranslateTransform(0, 6),
@@ -346,7 +351,8 @@ public partial class SpeedDialWindow : Window
         {
             Width = 40,
             Height = 40,
-            Margin = new Thickness(6),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
             CornerRadius = new CornerRadius(20),
             Background = new SolidColorBrush(Color.FromRgb(220, 38, 38)),
             Cursor = Cursors.Hand,
@@ -464,10 +470,10 @@ public partial class SpeedDialWindow : Window
 
         double mainW = ActualWidth > 0 ? ActualWidth : 220;
         double mainH = ActualHeight > 0 ? ActualHeight : 260;
-        double settingsW = _settingsWindow.ActualWidth > 0 ? _settingsWindow.ActualWidth : 52;
-        double settingsH = _settingsWindow.ActualHeight > 0 ? _settingsWindow.ActualHeight : 52;
-        double exitW = _exitWindow.ActualWidth > 0 ? _exitWindow.ActualWidth : 52;
-        double exitH = _exitWindow.ActualHeight > 0 ? _exitWindow.ActualHeight : 52;
+        const double settingsW = 52;
+        const double settingsH = 52;
+        const double exitW = 52;
+        const double exitH = 52;
 
         SpeedDialLayoutResult layout = SpeedDialLayoutCalculator.ComputeLayout(
             new RectD(fab.Left, fab.Top, fab.Width, fab.Height),
@@ -477,7 +483,8 @@ public partial class SpeedDialWindow : Window
             exitW,
             exitH,
             settingsW,
-            settingsH);
+            settingsH,
+            gap: 2.0);
 
         _lastExpandUp = layout.ExpandUp;
 

@@ -60,7 +60,8 @@ public sealed class PinnedNoteManager
                 }
 
                 var win = new PinnedNoteWindow(item);
-                win.PositionSaved += (_, pos) => _store.SetPinned(pos.LocalId, true, pos.Left, pos.Top);
+                win.BoundsSaved += (_, bounds) =>
+                    _store.SetPinned(bounds.LocalId, true, bounds.Left, bounds.Top, bounds.Width, bounds.Height);
                 win.DoneRequested += async (_, id) =>
                 {
                     await _syncService.SetCompletedAsync(id, true);

@@ -18,6 +18,8 @@ public sealed class StickyTaskItem
     public bool IsPinned { get; set; }
     public double? PinnedX { get; set; }
     public double? PinnedY { get; set; }
+    public double? PinnedWidth { get; set; }
+    public double? PinnedHeight { get; set; }
     public DateTimeOffset UpdatedUtc { get; set; } = DateTimeOffset.UtcNow;
     public bool PendingSync { get; set; }
 }

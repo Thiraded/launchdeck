@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -14,7 +15,7 @@ public partial class PinnedNoteWindow : Window
 
     public string LocalId => _task.LocalId;
 
-    public event EventHandler<(string LocalId, double Left, double Top)>? PositionSaved;
+    public event EventHandler<(string LocalId, double Left, double Top, double Width, double Height)>? BoundsSaved;
     public event EventHandler<string>? DoneRequested;
     public event EventHandler<string>? UnpinRequested;
 
@@ -24,9 +25,11 @@ public partial class PinnedNoteWindow : Window
         InitializeComponent();
 
         ApplyTask(task);
-        ApplyInitialPosition(task);
+        ApplyInitialBounds(task);
 
         DragHeader.MouseLeftButtonDown += OnHeaderMouseDown;
+        ResizeThumb.DragDelta += OnResizeDragDelta;
+        ResizeThumb.DragCompleted += (_, _) => RaiseBoundsSaved();
         DoneBtn.Click += (_, _) => DoneRequested?.Invoke(this, LocalId);
         UnpinBtn.Click += (_, _) => UnpinRequested?.Invoke(this, LocalId);
 
@@ -73,44 +76,58 @@ public partial class PinnedNoteWindow : Window
         }
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
-        string countdown = ReminderScheduler.FormatCountdown(_task.RemindAtUtc, now);
-        string targetTime = _task.RemindAtUtc.Value.ToLocalTime().ToString("HH:mm");
-        bool isOverdue = _task.RemindAtUtc.Value <= now;
-
-        CountdownText.Text = $"{targetTime} • {countdown}";
+        CountdownText.Text = ReminderScheduler.FormatCountdown(_task.RemindAtUtc, now);
         CountdownBadge.Visibility = Visibility.Visible;
 
+        bool isOverdue = _task.RemindAtUtc.Value <= now;
         if (isOverdue)
         {
-            CountdownBadge.Background = new SolidColorBrush(Color.FromArgb(42, 239, 68, 68));
-            CountdownBadge.BorderBrush = new SolidColorBrush(Color.FromArgb(120, 239, 68, 68));
-            var danger = new SolidColorBrush(Color.FromRgb(248, 113, 113));
+            CountdownBadge.Background = new SolidColorBrush(Color.FromArgb(42, 220, 38, 38));
+            CountdownBadge.BorderBrush = new SolidColorBrush(Color.FromArgb(120, 220, 38, 38));
+            var danger = new SolidColorBrush(Color.FromRgb(185, 28, 28));
             CountdownText.Foreground = danger;
             CountdownIcon.Foreground = danger;
         }
         else
         {
-            CountdownBadge.Background = new SolidColorBrush(Color.FromArgb(34, 245, 158, 11));
-            CountdownBadge.BorderBrush = new SolidColorBrush(Color.FromArgb(90, 245, 158, 11));
-            var amber = new SolidColorBrush(Color.FromRgb(251, 191, 36));
-            CountdownText.Foreground = amber;
-            CountdownIcon.Foreground = amber;
+            CountdownBadge.Background = new SolidColorBrush(Color.FromArgb(36, 146, 64, 14));
+            CountdownBadge.BorderBrush = new SolidColorBrush(Color.FromArgb(85, 180, 83, 9));
+            var ink = new SolidColorBrush(Color.FromRgb(146, 64, 14));
+            CountdownText.Foreground = ink;
+            CountdownIcon.Foreground = ink;
         }
     }
 
-    private void ApplyInitialPosition(StickyTaskItem task)
+    private void ApplyInitialBounds(StickyTaskItem task)
     {
+        if (task.PinnedWidth.HasValue && task.PinnedWidth.Value >= MinWidth)
+        {
+            Width = Math.Min(task.PinnedWidth.Value, 700);
+        }
+        if (task.PinnedHeight.HasValue && task.PinnedHeight.Value >= MinHeight)
+        {
+            Height = Math.Min(task.PinnedHeight.Value, 700);
+        }
+
         Rect work = SystemParameters.WorkArea;
         if (task.PinnedX.HasValue && task.PinnedY.HasValue)
         {
             Left = Math.Clamp(task.PinnedX.Value, work.Left, Math.Max(work.Left, work.Right - Width));
-            Top = Math.Clamp(task.PinnedY.Value, work.Top, Math.Max(work.Top, work.Bottom - 160));
+            Top = Math.Clamp(task.PinnedY.Value, work.Top, Math.Max(work.Top, work.Bottom - Height));
         }
         else
         {
             Left = Math.Max(work.Left, work.Right - Width - 26);
             Top = work.Top + 60;
         }
+    }
+
+    private void OnResizeDragDelta(object sender, DragDeltaEventArgs e)
+    {
+        double nextW = Math.Clamp(Width + e.HorizontalChange, MinWidth, 700);
+        double nextH = Math.Clamp(Height + e.VerticalChange, MinHeight, 700);
+        Width = Math.Round(nextW);
+        Height = Math.Round(nextH);
     }
 
     private void OnHeaderMouseDown(object sender, MouseButtonEventArgs e)
@@ -132,8 +149,15 @@ public partial class PinnedNoteWindow : Window
         finally
         {
             Win32Topmost.ApplyTopmost(this);
-            PositionSaved?.Invoke(this, (LocalId, Math.Round(Left), Math.Round(Top)));
+            RaiseBoundsSaved();
         }
+    }
+
+    private void RaiseBoundsSaved()
+    {
+        double w = ActualWidth > 0 ? ActualWidth : Width;
+        double h = ActualHeight > 0 ? ActualHeight : Height;
+        BoundsSaved?.Invoke(this, (LocalId, Math.Round(Left), Math.Round(Top), Math.Round(w), Math.Round(h)));
     }
 
     private static bool IsInsideButton(DependencyObject element)
@@ -141,7 +165,7 @@ public partial class PinnedNoteWindow : Window
         DependencyObject? cur = element;
         while (cur is not null)
         {
-            if (cur is System.Windows.Controls.Primitives.ButtonBase)
+            if (cur is ButtonBase)
             {
                 return true;
             }

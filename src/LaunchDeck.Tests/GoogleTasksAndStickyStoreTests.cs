@@ -312,6 +312,67 @@ public sealed class GoogleTasksAndStickyStoreTests
         Assert.Equal(string.Empty, ReminderScheduler.FormatCountdown(null, now));
     }
 
+    [Fact]
+    public void SecureTokenStore_AutoImportsClientSecretJsonFallbackAndDeletesPlaintext()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ld-gfallback-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            var store = new SecureTokenStore(tempDir);
+            string json = """
+                {
+                  "installed": {
+                    "client_id": "999-auto.apps.googleusercontent.com",
+                    "client_secret": "auto-secret"
+                  }
+                }
+                """;
+            File.WriteAllText(store.ClientConfigFallbackJsonPath, json);
+
+            GoogleOAuthClientConfig? loaded = store.LoadClientConfig();
+            Assert.NotNull(loaded);
+            Assert.Equal("999-auto.apps.googleusercontent.com", loaded!.ClientId);
+            Assert.Equal("auto-secret", loaded.ClientSecret);
+            Assert.False(File.Exists(store.ClientConfigFallbackJsonPath));
+            Assert.True(File.Exists(store.ClientConfigFilePath));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public void StickyTaskStore_PersistsPinnedWidthAndHeight()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ld-pinbounds-{Guid.NewGuid():N}");
+        string file = Path.Combine(tempDir, "sticky_tasks.json");
+        try
+        {
+            var store = new StickyTaskStore(file);
+            StickyTaskItem added = store.AddTask("Resize me");
+            store.SetPinned(added.LocalId, true, 120, 240, 310, 275);
+
+            StickyTaskItem reloaded = store.Load().Single(t => t.LocalId == added.LocalId);
+            Assert.True(reloaded.IsPinned);
+            Assert.Equal(120, reloaded.PinnedX);
+            Assert.Equal(240, reloaded.PinnedY);
+            Assert.Equal(310, reloaded.PinnedWidth);
+            Assert.Equal(275, reloaded.PinnedHeight);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, recursive: true);
+            }
+        }
+    }
+
     private static string Base64Url(string text) =>
         Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 

@@ -2,121 +2,204 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Pinned Sticky Note"
-        Width="268"
-        SizeToContent="Height"
+        Width="240"
+        Height="210"
+        MinWidth="180"
+        MinHeight="140"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
         ShowInTaskbar="False"
         ResizeMode="NoResize"
         Topmost="True">
-    <Grid Margin="10">
-        <Border Background="{StaticResource SurfaceBrush}"
-                BorderBrush="{StaticResource BorderHairlineBrush}"
+    <Grid Margin="10,16,10,10">
+        <!-- Sticky Paper Card -->
+        <Border CornerRadius="4,4,4,14"
+                BorderBrush="#D9A814"
                 BorderThickness="1"
-                CornerRadius="12"
-                ClipToBounds="True"
                 Effect="{StaticResource DeckPanelShadow}">
-            <StackPanel>
-                <!-- Amber Sticky Strip -->
-                <Border Height="3" Background="#F59E0B" />
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0.15,1">
+                    <GradientStop Color="#FFF59D" Offset="0" />
+                    <GradientStop Color="#FEF08A" Offset="0.55" />
+                    <GradientStop Color="#FDE047" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
 
-                <!-- Draggable Header -->
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Minimal Draggable Header (Checkmark + Unpin ONLY) -->
                 <Border x:Name="DragHeader"
-                        Background="#FF141A27"
-                        BorderBrush="{StaticResource BorderHairlineBrush}"
-                        BorderThickness="0,0,0,1"
-                        Padding="10,6"
+                        Grid.Row="0"
+                        Background="#12000000"
+                        Padding="8,4,6,4"
                         Cursor="SizeAll">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Grid.Column="0"
-                                   Text="&#xE718;"
-                                   FontFamily="{StaticResource DeckGlyphFontFamily}"
-                                   FontSize="11"
-                                   Foreground="#F59E0B"
-                                   VerticalAlignment="Center"
-                                   Margin="0,0,6,0" />
-
-                        <TextBlock Grid.Column="1"
-                                   Text="Pinned Note"
-                                   FontFamily="{StaticResource DeckFontFamily}"
-                                   FontSize="11"
-                                   FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   VerticalAlignment="Center" />
-
                         <Button x:Name="DoneBtn"
-                                Grid.Column="2"
-                                Style="{StaticResource DeckIconButtonStyle}"
+                                Grid.Column="1"
                                 Width="24"
                                 Height="24"
+                                Cursor="Hand"
+                                Background="Transparent"
+                                BorderThickness="0"
                                 Content="&#xE73E;"
-                                Foreground="#22C55E"
+                                FontFamily="{StaticResource DeckGlyphFontFamily}"
+                                FontSize="12"
+                                Foreground="#15803D"
                                 ToolTip="Mark Done"
-                                Margin="0,0,2,0" />
+                                Margin="0,0,2,0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="12">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#2215803D" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
 
                         <Button x:Name="UnpinBtn"
-                                Grid.Column="3"
-                                Style="{StaticResource DeckIconButtonStyle}"
+                                Grid.Column="2"
                                 Width="24"
                                 Height="24"
+                                Cursor="Hand"
+                                Background="Transparent"
+                                BorderThickness="0"
                                 Content="&#xE77A;"
-                                ToolTip="Unpin from screen" />
+                                FontFamily="{StaticResource DeckGlyphFontFamily}"
+                                FontSize="12"
+                                Foreground="#475569"
+                                ToolTip="Unpin">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="12">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="#22000000" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                     </Grid>
                 </Border>
 
-                <!-- Body -->
-                <StackPanel Margin="12,10,12,12">
-                    <TextBlock x:Name="TitleText"
-                               FontFamily="{StaticResource DeckFontFamily}"
-                               FontSize="13.5"
-                               FontWeight="SemiBold"
-                               Foreground="{StaticResource TextPrimaryBrush}"
-                               TextWrapping="Wrap" />
+                <!-- Scrollable Note Content -->
+                <ScrollViewer Grid.Row="1"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Padding="14,10,14,8">
+                    <StackPanel>
+                        <TextBlock x:Name="TitleText"
+                                   FontFamily="{StaticResource DeckFontFamily}"
+                                   FontSize="14.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="#1E293B"
+                                   TextWrapping="Wrap" />
 
-                    <TextBlock x:Name="NotesText"
-                               FontFamily="{StaticResource DeckFontFamily}"
-                               FontSize="12"
-                               Foreground="{StaticResource TextSecondaryBrush}"
-                               TextWrapping="Wrap"
-                               Margin="0,4,0,0"
-                               Visibility="Collapsed" />
+                        <TextBlock x:Name="NotesText"
+                                   FontFamily="{StaticResource DeckFontFamily}"
+                                   FontSize="12.5"
+                                   Foreground="#334155"
+                                   TextWrapping="Wrap"
+                                   Margin="0,6,0,0"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                </ScrollViewer>
 
-                    <!-- Live Countdown Pill -->
+                <!-- Footer: Bottom-left curl + Remaining Countdown + Bottom-right Resize Grip -->
+                <Grid Grid.Row="2" MinHeight="28">
+                    <!-- Subtle bottom-left curl accent -->
+                    <Path Data="M 0,0 L 18,0 L 18,18 Z"
+                          Fill="#30CA8A04"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Bottom"
+                          IsHitTestVisible="False" />
+
+                    <!-- Remaining Countdown Pill (duration only) -->
                     <Border x:Name="CountdownBadge"
-                            Margin="0,10,0,0"
+                            Margin="12,2,28,8"
                             CornerRadius="8"
-                            Padding="8,4"
-                            Background="#22F59E0B"
-                            BorderBrush="#55F59E0B"
+                            Padding="8,3"
+                            Background="#2492400E"
+                            BorderBrush="#55B45309"
                             BorderThickness="1"
                             HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
                             Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xEA8F;"
+                            <TextBlock x:Name="CountdownIcon"
+                                       Text="&#xEA8F;"
                                        FontFamily="{StaticResource DeckGlyphFontFamily}"
                                        FontSize="11"
-                                       x:Name="CountdownIcon"
-                                       Foreground="#FBBF24"
+                                       Foreground="#92400E"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,6,0" />
+                                       Margin="0,0,5,0" />
                             <TextBlock x:Name="CountdownText"
                                        FontFamily="{StaticResource DeckMonoFontFamily}"
                                        FontSize="11.5"
                                        FontWeight="SemiBold"
-                                       Foreground="#FBBF24"
+                                       Foreground="#92400E"
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
-                </StackPanel>
-            </StackPanel>
+
+                    <!-- Bottom-right Resize Thumb -->
+                    <Thumb x:Name="ResizeThumb"
+                           Width="18"
+                           Height="18"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Bottom"
+                           Cursor="SizeNWSE"
+                           ToolTip="Drag to resize">
+                        <Thumb.Template>
+                            <ControlTemplate TargetType="Thumb">
+                                <Border Background="Transparent" Padding="3">
+                                    <Path Data="M 10,2 L 2,10 M 10,6 L 6,10"
+                                          Stroke="#8878350F"
+                                          StrokeThickness="1.5"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round" />
+                                </Border>
+                            </ControlTemplate>
+                        </Thumb.Template>
+                    </Thumb>
+                </Grid>
+            </Grid>
         </Border>
+
+        <!-- Decorative Red Push-Pin at Top Center -->
+        <Grid HorizontalAlignment="Center"
+              VerticalAlignment="Top"
+              Margin="0,-8,0,0"
+              IsHitTestVisible="False">
+            <Ellipse Width="16" Height="16" Fill="#44000000" Margin="2,4,0,0" />
+            <Ellipse Width="15" Height="15" Stroke="#991B1B" StrokeThickness="1">
+                <Ellipse.Fill>
+                    <RadialGradientBrush GradientOrigin="0.35,0.3">
+                        <GradientStop Color="#F87171" Offset="0" />
+                        <GradientStop Color="#DC2626" Offset="0.6" />
+                        <GradientStop Color="#991B1B" Offset="1" />
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
+        </Grid>
     </Grid>
 </Window>
