@@ -101,6 +101,28 @@ else {
     }
 }
 
+$runningDecks = Get-Process -Name "LaunchDeck.UI" -ErrorAction SilentlyContinue | Where-Object {
+    $_.Id -gt 4 -and $_.Path -and $_.Path.StartsWith($repoRoot, [System.StringComparison]::OrdinalIgnoreCase)
+}
+foreach ($proc in $runningDecks) {
+    Write-Host "Closing running LaunchDeck.UI (PID $($proc.Id), Path: $($proc.Path))..."
+    try {
+        if ($proc.MainWindowHandle -ne [IntPtr]::Zero) {
+            $proc.CloseMainWindow() | Out-Null
+            $null = $proc.WaitForExit(3000)
+        }
+        if (-not $proc.HasExited) {
+            Stop-Process -Id $proc.Id -Force
+        }
+    }
+    catch {
+        Write-Warning "Failed to close PID $($proc.Id): $_"
+    }
+}
+if ($runningDecks) {
+    Start-Sleep -Milliseconds 500
+}
+
 Write-Host "Building LaunchDeck.UI (Release)..."
 dotnet build $csprojPath -c Release
 if ($LASTEXITCODE -ne 0) {
