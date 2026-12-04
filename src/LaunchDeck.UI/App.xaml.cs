@@ -1,8 +1,12 @@
 ﻿using System.IO;
+using System.Media;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
+using LaunchDeck.Core.GoogleTasks;
 using LaunchDeck.Core.Models;
 using LaunchDeck.Core.Network;
+using LaunchDeck.Core.StickyTasks;
 using LaunchDeck.Core.System;
 using LaunchDeck.Core.Tasks;
 using LaunchDeck.UI.Controls;
@@ -26,6 +30,14 @@ public partial class App : Application
     private GitHubReleaseUpdater? _updater;
     private StartupRegistrationService? _startupService;
     private DesktopShortcutService? _shortcutService;
+    private SecureTokenStore? _tokenStore;
+    private GoogleOAuthService? _oauthService;
+    private StickyTaskStore? _stickyStore;
+    private GoogleTasksSyncService? _stickySyncService;
+    private PinnedNoteManager? _pinnedNoteManager;
+    private DispatcherTimer? _reminderTimer;
+    private DispatcherTimer? _autoSyncTimer;
+    private readonly Dictionary<string, ReminderToastWindow> _openReminderToasts = new(StringComparer.Ordinal);
     private UpdateCheckResult? _startupUpdateResult;
     private readonly Dictionary<DeckToolId, DeckPanelWindow> _panels = [];
     private LogViewerPanel? _logViewer;
@@ -50,6 +62,12 @@ public partial class App : Application
         _updater = new GitHubReleaseUpdater();
         _startupService = new StartupRegistrationService();
         _shortcutService = new DesktopShortcutService();
+        _tokenStore = new SecureTokenStore();
+        _oauthService = new GoogleOAuthService(_tokenStore);
+        _stickyStore = new StickyTaskStore();
+        _stickySyncService = new GoogleTasksSyncService(_tokenStore, _oauthService, _stickyStore, _settings);
+        _pinnedNoteManager = new PinnedNoteManager(_stickyStore, _stickySyncService);
+        _pinnedNoteManager.TasksChanged += (_, _) => RefreshStickyTasksPanelIfOpen();
         _coordinator = new FlowCoordinator();
 
         _launcher = new FloatingLauncherWindow(_coordinator);
@@ -71,6 +89,8 @@ public partial class App : Application
         ApplyHotkeyPreset(_settings.HotkeyPreset);
 
         _launcher.Show();
+        _pinnedNoteManager.SyncWithStore();
+        StartReminderAndSyncTimers();
 
         if (_settings.CheckUpdatesOnStartup)
         {
@@ -100,6 +120,7 @@ public partial class App : Application
             DeckToolId.WorksDashboard => new WorksDashboardPanel(ManifestPath, _supervisor!, OpenLogsForWork, _coordinator),
             DeckToolId.LocalhostManager => new LocalhostManagerPanel(_portScanner!, _portKiller!),
             DeckToolId.AwayNote => new AwayNotePanel(),
+            DeckToolId.StickyTasks => new StickyTasksPanel(_stickyStore!, _stickySyncService!, _pinnedNoteManager!, _settings, ShowReminderToast),
             DeckToolId.QuickJump => new QuickJumpPanel(_repoRoot, LoadManifest),
             DeckToolId.Settings => CreateSettingsPanel(),
             _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, null)
@@ -121,7 +142,12 @@ public partial class App : Application
             ApplyHotkeyPreset,
             () => _launcher?.ResetToDefaultPosition(),
             available => _speedDial?.SetUpdateAvailableBadge(available),
-            () => Shutdown(0));
+            () => Shutdown(0),
+            _tokenStore!,
+            _oauthService!,
+            _stickySyncService!,
+            _coordinator,
+            OnGoogleSettingsChanged);
 
         if (_startupUpdateResult is not null)
         {
@@ -129,6 +155,138 @@ public partial class App : Application
         }
 
         return panel;
+    }
+
+    private void OnGoogleSettingsChanged()
+    {
+        ConfigureAutoSyncTimer();
+        _pinnedNoteManager?.SyncWithStore();
+        RefreshStickyTasksPanelIfOpen();
+    }
+
+    private void RefreshStickyTasksPanelIfOpen()
+    {
+        if (_panels.TryGetValue(DeckToolId.StickyTasks, out DeckPanelWindow? panel) && panel is StickyTasksPanel stp)
+        {
+            stp.RefreshFromExternalChange();
+        }
+    }
+
+    private void StartReminderAndSyncTimers()
+    {
+        _reminderTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _reminderTimer.Tick += (_, _) => CheckDueReminders();
+        _reminderTimer.Start();
+
+        _autoSyncTimer = new DispatcherTimer();
+        _autoSyncTimer.Tick += async (_, _) => await RunBackgroundSyncAsync();
+        ConfigureAutoSyncTimer();
+    }
+
+    private void ConfigureAutoSyncTimer()
+    {
+        if (_autoSyncTimer is null)
+        {
+            return;
+        }
+
+        _autoSyncTimer.Stop();
+        if (_settings.GoogleAutoSyncMinutes > 0)
+        {
+            _autoSyncTimer.Interval = TimeSpan.FromMinutes(_settings.GoogleAutoSyncMinutes);
+            _autoSyncTimer.Start();
+        }
+    }
+
+    private async Task RunBackgroundSyncAsync()
+    {
+        if (_stickySyncService is null || !_stickySyncService.IsSignedIn)
+        {
+            return;
+        }
+
+        await _stickySyncService.SyncAsync();
+        _pinnedNoteManager?.SyncWithStore();
+        RefreshStickyTasksPanelIfOpen();
+    }
+
+    private void CheckDueReminders()
+    {
+        if (_stickyStore is null)
+        {
+            return;
+        }
+
+        IReadOnlyList<StickyTaskItem> due = ReminderScheduler.GetDueReminders(_stickyStore.Load(), DateTimeOffset.UtcNow);
+        foreach (StickyTaskItem task in due)
+        {
+            if (!_openReminderToasts.ContainsKey(task.LocalId))
+            {
+                ShowReminderToast(task);
+            }
+        }
+    }
+
+    private void ShowReminderToast(StickyTaskItem task)
+    {
+        if (_openReminderToasts.TryGetValue(task.LocalId, out ReminderToastWindow? existing))
+        {
+            existing.Activate();
+            return;
+        }
+
+        int stackIdx = _openReminderToasts.Count;
+        var toast = new ReminderToastWindow(task, stackIdx);
+        _openReminderToasts[task.LocalId] = toast;
+
+        toast.MarkDoneRequested += async (_, id) =>
+        {
+            if (_stickySyncService is not null)
+            {
+                await _stickySyncService.SetCompletedAsync(id, true);
+            }
+            _pinnedNoteManager?.SyncWithStore();
+            RefreshStickyTasksPanelIfOpen();
+        };
+
+        toast.SnoozeRequested += (_, args) =>
+        {
+            _stickyStore?.SnoozeReminder(args.LocalId, args.Duration);
+            _pinnedNoteManager?.SyncWithStore();
+            RefreshStickyTasksPanelIfOpen();
+        };
+
+        toast.DismissRequested += (_, id) =>
+        {
+            if (_stickyStore is not null)
+            {
+                List<StickyTaskItem> items = _stickyStore.Load().ToList();
+                StickyTaskItem? match = items.FirstOrDefault(t => t.LocalId == id);
+                if (match is not null)
+                {
+                    match.ReminderDismissed = true;
+                    match.UpdatedUtc = DateTimeOffset.UtcNow;
+                    _stickyStore.Save(items);
+                }
+            }
+            RefreshStickyTasksPanelIfOpen();
+        };
+
+        toast.Closed += (_, _) => _openReminderToasts.Remove(task.LocalId);
+
+        if (_settings.ReminderSoundEnabled)
+        {
+            try
+            {
+                SystemSounds.Exclamation.Play();
+            }
+            catch
+            {
+                // Ignore audio playback errors.
+            }
+        }
+
+        toast.Show();
     }
 
     private (bool Success, string Message) ApplyHotkeyPreset(string preset)
@@ -286,6 +444,24 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _reminderTimer?.Stop();
+        _autoSyncTimer?.Stop();
+        _pinnedNoteManager?.CloseAll();
+        foreach (ReminderToastWindow toast in _openReminderToasts.Values.ToList())
+        {
+            try
+            {
+                toast.Close();
+            }
+            catch
+            {
+                // Ignore close errors on exit.
+            }
+        }
+        _openReminderToasts.Clear();
+
+        _stickySyncService?.Dispose();
+        _oauthService?.Dispose();
         _updater?.Dispose();
         _hotkeyService?.Dispose();
         _supervisor?.Dispose();

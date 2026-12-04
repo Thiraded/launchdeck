@@ -300,7 +300,197 @@
                 </StackPanel>
             </Border>
 
-            <!-- Section 2: System Integration -->
+            <!-- Section 2: Google Tasks & Reminders -->
+            <Border Style="{StaticResource DeckCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Google Tasks Sync"
+                                       FontSize="13.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                            <Border x:Name="GoogleConnectedBadge"
+                                    Style="{StaticResource DeckPillBadgeStyle}"
+                                    Background="#2222C55E"
+                                    Visibility="Collapsed"
+                                    Margin="8,0,0,0">
+                                <TextBlock Text="Connected"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="#4ADE80" />
+                            </Border>
+                        </StackPanel>
+
+                        <Button x:Name="OpenGoogleCloudBtn"
+                                Grid.Column="1"
+                                Style="{StaticResource DeckGhostButtonStyle}"
+                                Content="Google Cloud &#x2197;"
+                                FontSize="11.5"
+                                Padding="8,4" />
+                    </Grid>
+
+                    <!-- Account Status + Sign In / Out -->
+                    <Border Background="{StaticResource SurfaceElevatedBrush}"
+                            BorderBrush="{StaticResource BorderHairlineBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="10,8"
+                            Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                <TextBlock x:Name="GoogleAccountText"
+                                           Text="Not signed in (local sticky tasks active)"
+                                           FontSize="12.5"
+                                           FontWeight="Medium"
+                                           Foreground="{StaticResource TextPrimaryBrush}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="GoogleStatusText"
+                                           Text="Configure OAuth Client ID below, then sign in."
+                                           FontSize="11"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,2,0,0" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="GoogleSignInBtn"
+                                        Style="{StaticResource DeckPrimaryButtonStyle}"
+                                        Content="Sign in with Google"
+                                        Padding="11,6" />
+                                <Button x:Name="GoogleSignOutBtn"
+                                        Style="{StaticResource DeckGhostButtonStyle}"
+                                        Content="Sign Out"
+                                        Padding="10,6"
+                                        Visibility="Collapsed" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- OAuth Client Setup -->
+                    <Expander x:Name="OAuthSetupExpander"
+                              Header="OAuth Client Setup (Desktop App)"
+                              Foreground="{StaticResource TextSecondaryBrush}"
+                              FontSize="12"
+                              Margin="0,0,0,10">
+                        <StackPanel Margin="0,8,0,0">
+                            <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <Button x:Name="ImportClientJsonBtn"
+                                        Style="{StaticResource DeckGhostButtonStyle}"
+                                        Content="Import client_secret.json"
+                                        FontSize="11.5"
+                                        Padding="9,5"
+                                        Margin="0,0,8,4" />
+                                <TextBlock x:Name="ClientConfigStatusText"
+                                           Text="No client configured"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           VerticalAlignment="Center" />
+                            </WrapPanel>
+
+                            <TextBox x:Name="GoogleClientIdBox"
+                                     Style="{StaticResource DeckTextBoxStyle}"
+                                     FontSize="12"
+                                     Padding="8,5"
+                                     Tag="Google OAuth Client ID (...apps.googleusercontent.com)"
+                                     Margin="0,0,0,6" />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBox x:Name="GoogleClientSecretBox"
+                                         Grid.Column="0"
+                                         Style="{StaticResource DeckTextBoxStyle}"
+                                         FontSize="12"
+                                         Padding="8,5"
+                                         Tag="Client Secret (optional)"
+                                         Margin="0,0,8,0" />
+
+                                <Button x:Name="SaveOAuthClientBtn"
+                                        Grid.Column="1"
+                                        Style="{StaticResource DeckGhostButtonStyle}"
+                                        Content="Save Client"
+                                        Padding="10,5" />
+                            </Grid>
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- Default Task List -->
+                    <Grid x:Name="GoogleDefaultListRow" Visibility="Collapsed" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="165" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Text="Default Task List"
+                                   FontSize="12.5"
+                                   FontWeight="Medium"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+
+                        <ComboBox x:Name="GoogleTaskListComboBox"
+                                  Grid.Column="1"
+                                  Style="{StaticResource DeckComboBoxStyle}" />
+                    </Grid>
+
+                    <!-- Auto-sync interval -->
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="150" />
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.Column="0"
+                                   Text="Auto-sync interval"
+                                   FontSize="12.5"
+                                   FontWeight="Medium"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" />
+
+                        <ComboBox x:Name="GoogleAutoSyncComboBox"
+                                  Grid.Column="1"
+                                  Style="{StaticResource DeckComboBoxStyle}" />
+                    </Grid>
+
+                    <!-- Reminder Sound Toggle -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                            <TextBlock Text="Play reminder sound"
+                                       FontSize="12.5"
+                                       FontWeight="Medium"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock Text="Audible chime when a task reminder fires"
+                                       FontSize="11.5"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <CheckBox x:Name="ReminderSoundToggle"
+                                  Grid.Column="1"
+                                  Style="{StaticResource DeckToggleSwitchStyle}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Section 3: System Integration -->
             <Border Style="{StaticResource DeckCardStyle}" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="System Integration"

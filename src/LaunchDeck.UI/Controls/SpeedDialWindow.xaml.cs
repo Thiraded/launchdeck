@@ -21,7 +21,6 @@ public partial class SpeedDialWindow : Window
     private readonly DispatcherTimer _focusCheckTimer;
     private readonly Window _settingsWindow;
     private readonly Window _exitWindow;
-    private Border? _settingsPill;
     private Border? _settingsPlate;
     private Ellipse? _updateBadge;
     private bool _hasUpdateBadge;
@@ -40,8 +39,8 @@ public partial class SpeedDialWindow : Window
         _exitWindow = CreateSatelliteWindow("LaunchDeck Exit Rail");
 
         BuildMainItems(_isLeftSide);
-        BuildSettingsContent(_isLeftSide);
-        BuildExitContent(_isLeftSide);
+        BuildSettingsContent();
+        BuildExitContent();
 
         _coordinator.RailVisibilityChanged += (_, open) =>
         {
@@ -267,19 +266,8 @@ public partial class SpeedDialWindow : Window
         return row;
     }
 
-    private void BuildSettingsContent(bool isLeftSide)
+    private void BuildSettingsContent()
     {
-        var settingsAction = new Grid
-        {
-            Margin = new Thickness(6),
-            Cursor = Cursors.Hand,
-            VerticalAlignment = VerticalAlignment.Center,
-            RenderTransform = new TranslateTransform(0, 6),
-            Opacity = 1
-        };
-        settingsAction.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        settingsAction.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
         var settingsPlate = new Border
         {
             Width = 40,
@@ -319,105 +307,52 @@ public partial class SpeedDialWindow : Window
             Visibility = _hasUpdateBadge ? Visibility.Visible : Visibility.Collapsed
         };
 
-        var plateHost = new Grid
+        var settingsHost = new Grid
         {
             Width = 40,
             Height = 40,
-            Margin = isLeftSide ? new Thickness(8, 0, 0, 0) : new Thickness(0, 0, 8, 0)
+            Margin = new Thickness(6),
+            Cursor = Cursors.Hand,
+            ToolTip = "Settings",
+            RenderTransform = new TranslateTransform(0, 6),
+            Opacity = 1
         };
-        plateHost.Children.Add(settingsPlate);
-        plateHost.Children.Add(updateBadge);
+        settingsHost.Children.Add(settingsPlate);
+        settingsHost.Children.Add(updateBadge);
 
-        var settingsPill = new Border
-        {
-            Background = new SolidColorBrush(Color.FromArgb(240, 22, 27, 40)),
-            BorderBrush = new SolidColorBrush(Color.FromRgb(43, 53, 75)),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(10, 6, 10, 6),
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock
-            {
-                Text = "Settings",
-                FontFamily = (FontFamily)FindResource("DeckFontFamily"),
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = Brushes.White
-            }
-        };
-
-        if (isLeftSide)
-        {
-            // Left mode (to the right of FAB): [Settings Pill] [Icon Plate]
-            Grid.SetColumn(settingsPill, 0);
-            Grid.SetColumn(plateHost, 1);
-        }
-        else
-        {
-            // Right mode (to the left of FAB): [Icon Plate] [Settings Pill]
-            Grid.SetColumn(plateHost, 0);
-            Grid.SetColumn(settingsPill, 1);
-        }
-
-        settingsAction.Children.Add(plateHost);
-        settingsAction.Children.Add(settingsPill);
-
-        _settingsPill = settingsPill;
         _settingsPlate = settingsPlate;
         _updateBadge = updateBadge;
 
-        settingsAction.MouseEnter += (_, _) =>
+        settingsHost.MouseEnter += (_, _) =>
         {
-            settingsPill.Background = new SolidColorBrush(Color.FromRgb(33, 42, 62));
+            if (_coordinator.ActiveTool != DeckToolId.Settings)
+            {
+                settingsPlate.Background = new SolidColorBrush(Color.FromRgb(71, 85, 105));
+            }
         };
-        settingsAction.MouseLeave += (_, _) => RefreshActiveIndicators();
-        settingsAction.MouseLeftButtonUp += (_, e) =>
+        settingsHost.MouseLeave += (_, _) => RefreshActiveIndicators();
+        settingsHost.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
             _coordinator.SelectTool(DeckToolId.Settings);
         };
 
-        _settingsWindow.Content = settingsAction;
+        _settingsWindow.Content = settingsHost;
     }
 
-    private void BuildExitContent(bool isLeftSide)
+    private void BuildExitContent()
     {
-        var exitAction = new Grid
-        {
-            Margin = new Thickness(6),
-            Cursor = Cursors.Hand,
-            VerticalAlignment = VerticalAlignment.Center,
-            RenderTransform = new TranslateTransform(0, 6),
-            Opacity = 1
-        };
-        exitAction.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        exitAction.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var exitPill = new Border
-        {
-            Background = new SolidColorBrush(Color.FromArgb(240, 40, 20, 26)),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(140, 239, 68, 68)),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(11, 6, 11, 6),
-            Margin = isLeftSide ? new Thickness(8, 0, 0, 0) : new Thickness(0, 0, 8, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock
-            {
-                Text = "Exit",
-                FontFamily = (FontFamily)FindResource("DeckFontFamily"),
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(Color.FromRgb(252, 165, 165))
-            }
-        };
-
         var exitPlate = new Border
         {
             Width = 40,
             Height = 40,
+            Margin = new Thickness(6),
             CornerRadius = new CornerRadius(20),
             Background = new SolidColorBrush(Color.FromRgb(220, 38, 38)),
+            Cursor = Cursors.Hand,
+            ToolTip = "Exit",
+            RenderTransform = new TranslateTransform(0, 6),
+            Opacity = 1,
             Effect = new DropShadowEffect
             {
                 Color = Colors.Black,
@@ -437,36 +372,22 @@ public partial class SpeedDialWindow : Window
             }
         };
 
-        if (isLeftSide)
+        exitPlate.MouseEnter += (_, _) =>
         {
-            Grid.SetColumn(exitPlate, 0);
-            Grid.SetColumn(exitPill, 1);
-        }
-        else
-        {
-            Grid.SetColumn(exitPill, 0);
-            Grid.SetColumn(exitPlate, 1);
-        }
-
-        exitAction.Children.Add(exitPill);
-        exitAction.Children.Add(exitPlate);
-
-        exitAction.MouseEnter += (_, _) =>
-        {
-            exitPill.Background = new SolidColorBrush(Color.FromArgb(245, 58, 24, 32));
+            exitPlate.Background = new SolidColorBrush(Color.FromRgb(239, 68, 68));
         };
-        exitAction.MouseLeave += (_, _) =>
+        exitPlate.MouseLeave += (_, _) =>
         {
-            exitPill.Background = new SolidColorBrush(Color.FromArgb(240, 40, 20, 26));
+            exitPlate.Background = new SolidColorBrush(Color.FromRgb(220, 38, 38));
         };
-        exitAction.MouseLeftButtonUp += (_, e) =>
+        exitPlate.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
             _coordinator.CollapseAll();
             ExitRequested?.Invoke(this, EventArgs.Empty);
         };
 
-        _exitWindow.Content = exitAction;
+        _exitWindow.Content = exitPlate;
     }
 
     private void RefreshActiveIndicators()
@@ -490,15 +411,6 @@ public partial class SpeedDialWindow : Window
         }
 
         bool settingsActive = _coordinator.ActiveTool == DeckToolId.Settings;
-        if (_settingsPill is not null)
-        {
-            _settingsPill.Background = settingsActive
-                ? new SolidColorBrush(Color.FromRgb(38, 52, 82))
-                : new SolidColorBrush(Color.FromArgb(240, 22, 27, 40));
-            _settingsPill.BorderBrush = settingsActive
-                ? new SolidColorBrush(Color.FromRgb(79, 140, 255))
-                : new SolidColorBrush(Color.FromRgb(43, 53, 75));
-        }
         if (_settingsPlate is not null)
         {
             _settingsPlate.Background = settingsActive
@@ -513,15 +425,15 @@ public partial class SpeedDialWindow : Window
         Rect combined = _launcher.GetAnchorBounds();
         if (IsVisible)
         {
-            combined = Rect.Union(combined, GetWindowBounds(this, 220, 220));
+            combined = Rect.Union(combined, GetWindowBounds(this, 220, 260));
         }
         if (_settingsWindow.IsVisible)
         {
-            combined = Rect.Union(combined, GetWindowBounds(_settingsWindow, 140, 52));
+            combined = Rect.Union(combined, GetWindowBounds(_settingsWindow, 52, 52));
         }
         if (_exitWindow.IsVisible)
         {
-            combined = Rect.Union(combined, GetWindowBounds(_exitWindow, 116, 52));
+            combined = Rect.Union(combined, GetWindowBounds(_exitWindow, 52, 52));
         }
         return combined;
     }
@@ -543,8 +455,6 @@ public partial class SpeedDialWindow : Window
         {
             _isLeftSide = isLeftSide;
             BuildMainItems(_isLeftSide);
-            BuildSettingsContent(_isLeftSide);
-            BuildExitContent(_isLeftSide);
             RefreshActiveIndicators();
         }
 
@@ -553,10 +463,10 @@ public partial class SpeedDialWindow : Window
         _exitWindow.UpdateLayout();
 
         double mainW = ActualWidth > 0 ? ActualWidth : 220;
-        double mainH = ActualHeight > 0 ? ActualHeight : 220;
-        double settingsW = _settingsWindow.ActualWidth > 0 ? _settingsWindow.ActualWidth : 140;
+        double mainH = ActualHeight > 0 ? ActualHeight : 260;
+        double settingsW = _settingsWindow.ActualWidth > 0 ? _settingsWindow.ActualWidth : 52;
         double settingsH = _settingsWindow.ActualHeight > 0 ? _settingsWindow.ActualHeight : 52;
-        double exitW = _exitWindow.ActualWidth > 0 ? _exitWindow.ActualWidth : 116;
+        double exitW = _exitWindow.ActualWidth > 0 ? _exitWindow.ActualWidth : 52;
         double exitH = _exitWindow.ActualHeight > 0 ? _exitWindow.ActualHeight : 52;
 
         SpeedDialLayoutResult layout = SpeedDialLayoutCalculator.ComputeLayout(

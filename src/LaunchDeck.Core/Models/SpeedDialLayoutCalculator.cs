@@ -77,9 +77,7 @@ public static class SpeedDialLayoutCalculator
             if (belowTop + exitHeight <= workArea.Bottom)
             {
                 exitFallbackSide = false;
-                double rawExitLeft = isLeftSide
-                    ? fab.Left - iconEdgeInset
-                    : fab.Right - exitWidth + iconEdgeInset;
+                double rawExitLeft = fab.CenterX - exitWidth / 2.0;
                 exitLeft = Clamp(rawExitLeft, workArea.Left, workArea.Right - exitWidth);
                 exitTop = belowTop;
             }
@@ -99,9 +97,7 @@ public static class SpeedDialLayoutCalculator
             if (aboveTop >= workArea.Top)
             {
                 exitFallbackSide = false;
-                double rawExitLeft = isLeftSide
-                    ? fab.Left - iconEdgeInset
-                    : fab.Right - exitWidth + iconEdgeInset;
+                double rawExitLeft = fab.CenterX - exitWidth / 2.0;
                 exitLeft = Clamp(rawExitLeft, workArea.Left, workArea.Right - exitWidth);
                 exitTop = aboveTop;
             }

@@ -23,14 +23,13 @@ public sealed class BootstrapTests
     }
 
     [Fact]
-    public void DeckToolRegistry_ExcludesRetiredStickyNote()
+    public void DeckToolRegistry_IncludesStickyTasksAndExpectedSpeedDialTools()
     {
         string[] enumNames = Enum.GetNames<DeckToolId>();
-        Assert.DoesNotContain(enumNames, n => n.Contains("Sticky", StringComparison.OrdinalIgnoreCase));
-        Assert.DoesNotContain(
+        Assert.Contains("StickyTasks", enumNames);
+        Assert.Contains(
             DeckToolRegistry.SpeedDialTools,
-            t => t.Label.Contains("Sticky", StringComparison.OrdinalIgnoreCase)
-              || t.Description.Contains("Sticky", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(4, DeckToolRegistry.SpeedDialTools.Count);
+            t => t.Id == DeckToolId.StickyTasks && t.Label == "Sticky Tasks");
+        Assert.Equal(5, DeckToolRegistry.SpeedDialTools.Count);
     }
 }

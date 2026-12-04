@@ -2,12 +2,18 @@ using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows;
+using LaunchDeck.Core.GoogleTasks;
+using LaunchDeck.Core.StickyTasks;
 using LaunchDeck.Core.System;
+using LaunchDeck.UI.Services;
+using Microsoft.Win32;
 
 namespace LaunchDeck.UI.Panels;
 
 public partial class SettingsPanel : DeckPanelWindow
 {
+    private static readonly string[] AutoSyncOptions = ["Off", "5 min", "15 min", "30 min"];
+
     private readonly GitHubReleaseUpdater _updater;
     private readonly StartupRegistrationService _startupService;
     private readonly DesktopShortcutService _shortcutService;
@@ -17,9 +23,15 @@ public partial class SettingsPanel : DeckPanelWindow
     private readonly Action _resetFabPosition;
     private readonly Action<bool> _setUpdateBadge;
     private readonly Action _requestShutdown;
+    private readonly SecureTokenStore _tokenStore;
+    private readonly GoogleOAuthService _oauthService;
+    private readonly GoogleTasksSyncService _syncService;
+    private readonly FlowCoordinator? _coordinator;
+    private readonly Action? _onGoogleAuthChanged;
 
     private ReleaseInfo? _latestRelease;
     private CancellationTokenSource? _downloadCts;
+    private CancellationTokenSource? _oauthCts;
     private bool _isInitializing;
     private bool _isDownloading;
 
@@ -32,7 +44,12 @@ public partial class SettingsPanel : DeckPanelWindow
         Func<string, (bool Success, string Message)> applyHotkey,
         Action resetFabPosition,
         Action<bool> setUpdateBadge,
-        Action requestShutdown)
+        Action requestShutdown,
+        SecureTokenStore tokenStore,
+        GoogleOAuthService oauthService,
+        GoogleTasksSyncService syncService,
+        FlowCoordinator? coordinator = null,
+        Action? onGoogleAuthChanged = null)
     {
         _updater = updater;
         _startupService = startupService;
@@ -43,6 +60,11 @@ public partial class SettingsPanel : DeckPanelWindow
         _resetFabPosition = resetFabPosition;
         _setUpdateBadge = setUpdateBadge;
         _requestShutdown = requestShutdown;
+        _tokenStore = tokenStore;
+        _oauthService = oauthService;
+        _syncService = syncService;
+        _coordinator = coordinator;
+        _onGoogleAuthChanged = onGoogleAuthChanged;
 
         InitializeComponent();
 
@@ -83,6 +105,17 @@ public partial class SettingsPanel : DeckPanelWindow
             HotkeyComboBox.SelectedItem = AppSettingsStore.HotkeyPresets.Contains(_settings.HotkeyPreset)
                 ? _settings.HotkeyPreset
                 : AppSettingsStore.HotkeyPresets[0];
+
+            GoogleAutoSyncComboBox.ItemsSource = AutoSyncOptions;
+            GoogleAutoSyncComboBox.SelectedItem = _settings.GoogleAutoSyncMinutes switch
+            {
+                0 => "Off",
+                15 => "15 min",
+                30 => "30 min",
+                _ => "5 min"
+            };
+            ReminderSoundToggle.IsChecked = _settings.ReminderSoundEnabled;
+            RefreshGoogleTasksUi();
         }
         finally
         {
@@ -96,6 +129,16 @@ public partial class SettingsPanel : DeckPanelWindow
         CheckUpdateBtn.Click += async (_, _) => await CheckForUpdatesAsync();
         GitUpdateBtn.Click += (_, _) => LaunchGitUpdateScript();
         InstallUpdateBtn.Click += async (_, _) => await DownloadAndInstallUpdateAsync();
+
+        OpenGoogleCloudBtn.Click += (_, _) => OpenUrl("https://console.cloud.google.com/apis/credentials");
+        ImportClientJsonBtn.Click += (_, _) => ImportClientSecretJson();
+        SaveOAuthClientBtn.Click += (_, _) => SaveManualOAuthClient();
+        GoogleSignInBtn.Click += async (_, _) => await SignInGoogleAsync();
+        GoogleSignOutBtn.Click += async (_, _) => await SignOutGoogleAsync();
+        GoogleTaskListComboBox.SelectionChanged += (_, _) => OnGoogleDefaultListChanged();
+        GoogleAutoSyncComboBox.SelectionChanged += (_, _) => OnGoogleAutoSyncChanged();
+        ReminderSoundToggle.Checked += (_, _) => SaveReminderSound(true);
+        ReminderSoundToggle.Unchecked += (_, _) => SaveReminderSound(false);
 
         AutoStartupToggle.Checked += (_, _) => SetAutoStartup(true);
         AutoStartupToggle.Unchecked += (_, _) => SetAutoStartup(false);
@@ -127,13 +170,253 @@ public partial class SettingsPanel : DeckPanelWindow
                 {
                     AutoStartupToggle.IsChecked = _startupService.IsEnabled();
                     UpdateStartupSubtitle();
+                    RefreshGoogleTasksUi();
                 }
                 finally
                 {
                     _isInitializing = false;
                 }
+                if (_syncService.IsSignedIn)
+                {
+                    _ = LoadGoogleTaskListsForSettingsAsync();
+                }
             }
         };
+    }
+
+    private void RefreshGoogleTasksUi()
+    {
+        GoogleOAuthClientConfig? cfg = _tokenStore.LoadClientConfig();
+        if (cfg is not null)
+        {
+            GoogleClientIdBox.Text = cfg.ClientId;
+            GoogleClientSecretBox.Text = cfg.ClientSecret ?? string.Empty;
+            ClientConfigStatusText.Text = "OAuth client saved (DPAPI encrypted)";
+            OAuthSetupExpander.IsExpanded = false;
+        }
+        else
+        {
+            ClientConfigStatusText.Text = "No client configured yet";
+            OAuthSetupExpander.IsExpanded = true;
+        }
+
+        GoogleAuthToken? token = _tokenStore.LoadToken();
+        if (token is not null)
+        {
+            GoogleConnectedBadge.Visibility = Visibility.Visible;
+            GoogleAccountText.Text = string.IsNullOrWhiteSpace(token.Email) ? "Google Account Connected" : token.Email;
+            GoogleStatusText.Text = _syncService.LastSyncUtc.HasValue
+                ? $"Last synced {_syncService.LastSyncUtc.Value.ToLocalTime():HH:mm}"
+                : "Ready to sync Sticky Tasks";
+            GoogleSignInBtn.Visibility = Visibility.Collapsed;
+            GoogleSignOutBtn.Visibility = Visibility.Visible;
+            GoogleDefaultListRow.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            GoogleConnectedBadge.Visibility = Visibility.Collapsed;
+            GoogleAccountText.Text = "Not signed in (local sticky tasks active)";
+            GoogleStatusText.Text = cfg is not null
+                ? "Click Sign in with Google to connect your Tasks."
+                : "Import client_secret.json or enter a Desktop OAuth Client ID first.";
+            GoogleSignInBtn.Visibility = Visibility.Visible;
+            GoogleSignOutBtn.Visibility = Visibility.Collapsed;
+            GoogleDefaultListRow.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async Task LoadGoogleTaskListsForSettingsAsync()
+    {
+        try
+        {
+            IReadOnlyList<GoogleTaskList> lists = await _syncService.GetTaskListsAsync();
+            _isInitializing = true;
+            try
+            {
+                GoogleTaskListComboBox.ItemsSource = lists;
+                GoogleTaskListComboBox.DisplayMemberPath = nameof(GoogleTaskList.Title);
+                if (lists.Count > 0)
+                {
+                    GoogleTaskListComboBox.SelectedItem = lists.FirstOrDefault(l =>
+                        string.Equals(l.Id, _settings.GoogleDefaultTaskListId, StringComparison.Ordinal))
+                        ?? lists[0];
+                }
+            }
+            finally
+            {
+                _isInitializing = false;
+            }
+        }
+        catch
+        {
+            // Keep existing selection on transient network failure.
+        }
+    }
+
+    private void ImportClientSecretJson()
+    {
+        _coordinator?.BeginModalOperation();
+        try
+        {
+            var dialog = new OpenFileDialog
+            {
+                Title = "Select Google OAuth client_secret.json",
+                Filter = "JSON files (*.json)|*.json|All files (*.*)|*.*",
+                CheckFileExists = true
+            };
+
+            if (dialog.ShowDialog(this) != true)
+            {
+                return;
+            }
+
+            string json = File.ReadAllText(dialog.FileName);
+            if (!GoogleOAuthClientConfig.TryParseClientSecretJson(json, out GoogleOAuthClientConfig? cfg, out string? error) || cfg is null)
+            {
+                GoogleStatusText.Text = $"Invalid client JSON: {error}";
+                return;
+            }
+
+            _tokenStore.SaveClientConfig(cfg);
+            RefreshGoogleTasksUi();
+            GoogleStatusText.Text = "Client configuration imported. Click Sign in with Google.";
+        }
+        catch (Exception ex)
+        {
+            GoogleStatusText.Text = $"Import failed: {ex.Message}";
+        }
+        finally
+        {
+            _coordinator?.EndModalOperation();
+        }
+    }
+
+    private void SaveManualOAuthClient()
+    {
+        string clientId = GoogleClientIdBox.Text.Trim();
+        if (string.IsNullOrWhiteSpace(clientId))
+        {
+            GoogleStatusText.Text = "Please enter a Google OAuth Client ID.";
+            return;
+        }
+
+        string? secret = string.IsNullOrWhiteSpace(GoogleClientSecretBox.Text)
+            ? null
+            : GoogleClientSecretBox.Text.Trim();
+
+        _tokenStore.SaveClientConfig(new GoogleOAuthClientConfig(clientId, secret));
+        RefreshGoogleTasksUi();
+        GoogleStatusText.Text = "OAuth Client saved securely. Click Sign in with Google.";
+    }
+
+    private async Task SignInGoogleAsync()
+    {
+        GoogleOAuthClientConfig? cfg = _tokenStore.LoadClientConfig();
+        if (cfg is null)
+        {
+            string typedId = GoogleClientIdBox.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(typedId))
+            {
+                string? secret = string.IsNullOrWhiteSpace(GoogleClientSecretBox.Text)
+                    ? null
+                    : GoogleClientSecretBox.Text.Trim();
+                cfg = new GoogleOAuthClientConfig(typedId, secret);
+                _tokenStore.SaveClientConfig(cfg);
+            }
+        }
+
+        if (cfg is null)
+        {
+            OAuthSetupExpander.IsExpanded = true;
+            GoogleStatusText.Text = "Configure your Google Desktop OAuth Client ID first.";
+            return;
+        }
+
+        _oauthCts?.Cancel();
+        _oauthCts?.Dispose();
+        _oauthCts = new CancellationTokenSource();
+
+        GoogleSignInBtn.IsEnabled = false;
+        GoogleStatusText.Text = "Opening browser for Google Sign-In...";
+        _coordinator?.BeginModalOperation();
+
+        try
+        {
+            await _oauthService.SignInAsync(cfg, _oauthCts.Token);
+            RefreshGoogleTasksUi();
+            await LoadGoogleTaskListsForSettingsAsync();
+            await _syncService.SyncAsync();
+            _onGoogleAuthChanged?.Invoke();
+        }
+        catch (OperationCanceledException)
+        {
+            GoogleStatusText.Text = "Google sign-in cancelled.";
+        }
+        catch (Exception ex)
+        {
+            GoogleStatusText.Text = $"Sign-in failed: {ex.Message}";
+        }
+        finally
+        {
+            _coordinator?.EndModalOperation();
+            GoogleSignInBtn.IsEnabled = true;
+        }
+    }
+
+    private async Task SignOutGoogleAsync()
+    {
+        GoogleSignOutBtn.IsEnabled = false;
+        try
+        {
+            await _oauthService.SignOutAsync();
+            RefreshGoogleTasksUi();
+            _onGoogleAuthChanged?.Invoke();
+        }
+        finally
+        {
+            GoogleSignOutBtn.IsEnabled = true;
+        }
+    }
+
+    private void OnGoogleDefaultListChanged()
+    {
+        if (_isInitializing || GoogleTaskListComboBox.SelectedItem is not GoogleTaskList list)
+        {
+            return;
+        }
+
+        _settings.GoogleDefaultTaskListId = list.Id;
+        _settings.GoogleDefaultTaskListTitle = list.Title;
+        TrySaveSettings();
+        _onGoogleAuthChanged?.Invoke();
+    }
+
+    private void OnGoogleAutoSyncChanged()
+    {
+        if (_isInitializing || GoogleAutoSyncComboBox.SelectedItem is not string choice)
+        {
+            return;
+        }
+
+        _settings.GoogleAutoSyncMinutes = choice switch
+        {
+            "Off" => 0,
+            "15 min" => 15,
+            "30 min" => 30,
+            _ => 5
+        };
+        TrySaveSettings();
+        _onGoogleAuthChanged?.Invoke();
+    }
+
+    private void SaveReminderSound(bool enabled)
+    {
+        if (_isInitializing)
+        {
+            return;
+        }
+        _settings.ReminderSoundEnabled = enabled;
+        TrySaveSettings();
     }
 
     private async Task CheckForUpdatesAsync()

@@ -7,17 +7,17 @@ public sealed class SpeedDialLayoutTests
     private static readonly RectD WorkArea = new(0, 0, 1920, 1040);
 
     [Fact]
-    public void RightCorner_WithRoomBelow_ExpandsUpAndPlacesExitBelowAndSettingsLeft()
+    public void RightCorner_WithRoomBelow_ExpandsUpAndCentersIconExitBelow()
     {
         var fab = new RectD(1820, 900, 54, 54);
         SpeedDialLayoutResult layout = SpeedDialLayoutCalculator.ComputeLayout(
             fab,
             WorkArea,
             mainWidth: 220,
-            mainHeight: 220,
-            exitWidth: 116,
+            mainHeight: 260,
+            exitWidth: 52,
             exitHeight: 52,
-            settingsWidth: 140,
+            settingsWidth: 52,
             settingsHeight: 52);
 
         Assert.False(layout.IsLeftSide);
@@ -25,35 +25,35 @@ public sealed class SpeedDialLayoutTests
         Assert.False(layout.ExitFallbackSide);
 
         Assert.Equal(1664, layout.MainRail.Left); // fab.Right (1874) - 220 + 10
-        Assert.Equal(674, layout.MainRail.Top);   // fab.Top (900) - 220 - 6
+        Assert.Equal(634, layout.MainRail.Top);   // fab.Top (900) - 260 - 6
 
         Assert.Equal(960, layout.ExitRail.Top);   // fab.Bottom (954) + 6
-        Assert.Equal(1768, layout.ExitRail.Left); // fab.Right (1874) - 116 + 10
+        Assert.Equal(1821, layout.ExitRail.Left); // fab.CenterX (1847) - 26
 
-        Assert.Equal(1674, layout.SettingsRail.Left); // fab.Left (1820) - 140 - 6
-        Assert.Equal(901, layout.SettingsRail.Top);   // centered on fab.CenterY (927) - 26
+        Assert.Equal(1762, layout.SettingsRail.Left); // fab.Left (1820) - 52 - 6
+        Assert.Equal(901, layout.SettingsRail.Top);   // fab.CenterY (927) - 26
     }
 
     [Fact]
     public void RightCorner_PinnedToTaskbar_FallsBackExitHorizontallyBesideSettings()
     {
-        var fab = new RectD(1840, 976, 54, 54); // fab.Bottom = 1030, only 10px from 1040
+        var fab = new RectD(1840, 976, 54, 54);
         SpeedDialLayoutResult layout = SpeedDialLayoutCalculator.ComputeLayout(
             fab,
             WorkArea,
             mainWidth: 220,
-            mainHeight: 220,
-            exitWidth: 116,
+            mainHeight: 260,
+            exitWidth: 52,
             exitHeight: 52,
-            settingsWidth: 140,
+            settingsWidth: 52,
             settingsHeight: 52);
 
         Assert.False(layout.IsLeftSide);
         Assert.True(layout.ExpandUp);
         Assert.True(layout.ExitFallbackSide);
 
-        Assert.Equal(1694, layout.SettingsRail.Left);
-        Assert.Equal(1572, layout.ExitRail.Left); // settingsLeft (1694) - 116 - 6
+        Assert.Equal(1782, layout.SettingsRail.Left); // 1840 - 52 - 6
+        Assert.Equal(1724, layout.ExitRail.Left);     // 1782 - 52 - 6
         Assert.Equal(977, layout.ExitRail.Top);
         Assert.True(layout.ExitRail.Bottom <= WorkArea.Bottom);
     }
@@ -66,10 +66,10 @@ public sealed class SpeedDialLayoutTests
             fab,
             WorkArea,
             mainWidth: 220,
-            mainHeight: 220,
-            exitWidth: 116,
+            mainHeight: 260,
+            exitWidth: 52,
             exitHeight: 52,
-            settingsWidth: 140,
+            settingsWidth: 52,
             settingsHeight: 52);
 
         Assert.True(layout.IsLeftSide);
@@ -77,9 +77,9 @@ public sealed class SpeedDialLayoutTests
         Assert.False(layout.ExitFallbackSide);
 
         Assert.Equal(14, layout.MainRail.Left);  // fab.Left (24) - 10
-        Assert.Equal(674, layout.MainRail.Top);
+        Assert.Equal(634, layout.MainRail.Top);
 
-        Assert.Equal(14, layout.ExitRail.Left);
+        Assert.Equal(25, layout.ExitRail.Left);  // fab.CenterX (51) - 26
         Assert.Equal(960, layout.ExitRail.Top);
 
         Assert.Equal(84, layout.SettingsRail.Left); // fab.Right (78) + 6
@@ -93,10 +93,10 @@ public sealed class SpeedDialLayoutTests
             fab,
             WorkArea,
             mainWidth: 220,
-            mainHeight: 220,
-            exitWidth: 116,
+            mainHeight: 260,
+            exitWidth: 52,
             exitHeight: 52,
-            settingsWidth: 140,
+            settingsWidth: 52,
             settingsHeight: 52);
 
         Assert.True(layout.IsLeftSide);
@@ -107,6 +107,6 @@ public sealed class SpeedDialLayoutTests
         Assert.Equal(76, layout.MainRail.Top); // fab.Bottom (70) + 6
 
         Assert.Equal(84, layout.SettingsRail.Left);
-        Assert.Equal(230, layout.ExitRail.Left); // settingsLeft (84) + 140 + 6
+        Assert.Equal(142, layout.ExitRail.Left); // settingsLeft (84) + 52 + 6
     }
 }

@@ -288,6 +288,30 @@ public sealed class GoogleTasksAndStickyStoreTests
         }
     }
 
+    [Fact]
+    public void ReminderScheduler_FiltersDueItemsAndFormatsCountdowns()
+    {
+        DateTimeOffset now = new(2026, 12, 4, 14, 0, 0, TimeSpan.Zero);
+        var items = new List<StickyTaskItem>
+        {
+            new() { LocalId = "due-1", Title = "Due now", RemindAtUtc = now.AddMinutes(-2) },
+            new() { LocalId = "due-done", Title = "Done", IsCompleted = true, RemindAtUtc = now.AddMinutes(-5) },
+            new() { LocalId = "due-dismissed", Title = "Dismissed", ReminderDismissed = true, RemindAtUtc = now.AddMinutes(-1) },
+            new() { LocalId = "future", Title = "Later", RemindAtUtc = now.AddMinutes(15) },
+            new() { LocalId = "none", Title = "No reminder", RemindAtUtc = null }
+        };
+
+        IReadOnlyList<StickyTaskItem> due = ReminderScheduler.GetDueReminders(items, now);
+        Assert.Single(due);
+        Assert.Equal("due-1", due[0].LocalId);
+
+        Assert.Equal("15:00", ReminderScheduler.FormatCountdown(now.AddMinutes(15), now));
+        Assert.Equal("01:05:09", ReminderScheduler.FormatCountdown(now.AddHours(1).AddMinutes(5).AddSeconds(9), now));
+        Assert.Equal("1d 02:00:00", ReminderScheduler.FormatCountdown(now.AddDays(1).AddHours(2), now));
+        Assert.Equal("Overdue +02:00", ReminderScheduler.FormatCountdown(now.AddMinutes(-2), now));
+        Assert.Equal(string.Empty, ReminderScheduler.FormatCountdown(null, now));
+    }
+
     private static string Base64Url(string text) =>
         Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 
