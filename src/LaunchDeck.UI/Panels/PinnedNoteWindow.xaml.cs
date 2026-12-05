@@ -10,6 +10,13 @@ namespace LaunchDeck.UI.Panels;
 
 public partial class PinnedNoteWindow : Window
 {
+    private const double DefaultMaxAutoWidth = 240;
+    private const double MaxWindowSize = 700;
+    private const double OuterHorizontalMargin = 22; // Grid (10+10) + Border (1+1)
+    private const double OuterVerticalMargin = 28;   // Grid (16+10) + Border (1+1)
+    private const double ScrollHorizontalPadding = 28; // Padding (14+14)
+    private const double ScrollVerticalPadding = 22;   // Padding (12+10)
+
     private readonly DispatcherTimer _countdownTimer;
     private StickyTaskItem _task;
 
@@ -27,9 +34,14 @@ public partial class PinnedNoteWindow : Window
         ApplyTask(task);
         ApplyInitialBounds(task);
 
-        DragHeader.MouseLeftButtonDown += OnHeaderMouseDown;
+        PaperBorder.MouseLeftButtonDown += OnCardMouseDown;
         ResizeThumb.DragDelta += OnResizeDragDelta;
         ResizeThumb.DragCompleted += (_, _) => RaiseBoundsSaved();
+        ResizeThumb.MouseDoubleClick += (_, _) =>
+        {
+            AutoResizeToFit();
+            RaiseBoundsSaved();
+        };
         DoneBtn.Click += (_, _) => DoneRequested?.Invoke(this, LocalId);
         UnpinBtn.Click += (_, _) => UnpinRequested?.Invoke(this, LocalId);
 
@@ -100,13 +112,15 @@ public partial class PinnedNoteWindow : Window
 
     private void ApplyInitialBounds(StickyTaskItem task)
     {
-        if (task.PinnedWidth.HasValue && task.PinnedWidth.Value >= MinWidth)
+        if (task.PinnedWidth.HasValue && task.PinnedWidth.Value >= MinWidth
+            && task.PinnedHeight.HasValue && task.PinnedHeight.Value >= MinHeight)
         {
-            Width = Math.Min(task.PinnedWidth.Value, 700);
+            Width = Math.Min(task.PinnedWidth.Value, MaxWindowSize);
+            Height = Math.Min(task.PinnedHeight.Value, MaxWindowSize);
         }
-        if (task.PinnedHeight.HasValue && task.PinnedHeight.Value >= MinHeight)
+        else
         {
-            Height = Math.Min(task.PinnedHeight.Value, 700);
+            AutoResizeToFit();
         }
 
         Rect work = SystemParameters.WorkArea;
@@ -122,22 +136,48 @@ public partial class PinnedNoteWindow : Window
         }
     }
 
+    /// <summary>
+    /// Shrinks or expands the note window to the smallest size that fits its content without scrolling.
+    /// </summary>
+    public void AutoResizeToFit()
+    {
+        double maxContentWidth = DefaultMaxAutoWidth - OuterHorizontalMargin - ScrollHorizontalPadding;
+        ContentPanel.Measure(new Size(maxContentWidth, double.PositiveInfinity));
+
+        double innerWidth = ContentPanel.DesiredSize.Width + ScrollHorizontalPadding;
+        double countdownHeight = 0;
+
+        if (CountdownBadge.Visibility == Visibility.Visible)
+        {
+            CountdownBadge.Measure(new Size(DefaultMaxAutoWidth - OuterHorizontalMargin - 40, double.PositiveInfinity));
+            innerWidth = Math.Max(innerWidth, CountdownBadge.DesiredSize.Width + 40);
+            countdownHeight = CountdownBadge.DesiredSize.Height + 8;
+        }
+
+        double targetWidth = Math.Ceiling(innerWidth) + OuterHorizontalMargin + 2;
+        double targetHeight = Math.Ceiling(ContentPanel.DesiredSize.Height + countdownHeight)
+            + OuterVerticalMargin + ScrollVerticalPadding + 2;
+
+        Width = Math.Clamp(targetWidth, MinWidth, MaxWindowSize);
+        Height = Math.Clamp(targetHeight, MinHeight, MaxWindowSize);
+    }
+
     private void OnResizeDragDelta(object sender, DragDeltaEventArgs e)
     {
-        double nextW = Math.Clamp(Width + e.HorizontalChange, MinWidth, 700);
-        double nextH = Math.Clamp(Height + e.VerticalChange, MinHeight, 700);
+        double nextW = Math.Clamp(Width + e.HorizontalChange, MinWidth, MaxWindowSize);
+        double nextH = Math.Clamp(Height + e.VerticalChange, MinHeight, MaxWindowSize);
         Width = Math.Round(nextW);
         Height = Math.Round(nextH);
     }
 
-    private void OnHeaderMouseDown(object sender, MouseButtonEventArgs e)
+    private void OnCardMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ButtonState != MouseButtonState.Pressed)
         {
             return;
         }
 
-        if (e.OriginalSource is DependencyObject src && IsInsideButton(src))
+        if (e.OriginalSource is DependencyObject src && IsInteractiveElement(src))
         {
             return;
         }
@@ -160,12 +200,12 @@ public partial class PinnedNoteWindow : Window
         BoundsSaved?.Invoke(this, (LocalId, Math.Round(Left), Math.Round(Top), Math.Round(w), Math.Round(h)));
     }
 
-    private static bool IsInsideButton(DependencyObject element)
+    private static bool IsInteractiveElement(DependencyObject element)
     {
         DependencyObject? cur = element;
         while (cur is not null)
         {
-            if (cur is ButtonBase)
+            if (cur is ButtonBase or Thumb or ScrollBar)
             {
                 return true;
             }
